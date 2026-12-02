@@ -1,0 +1,149 @@
+---
+import { getEntry, render } from 'astro:content';
+import Avatar from '../components/Avatar.astro';
+import Newsletter from '../components/Newsletter.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import Base from '../layouts/Base.astro';
+import { withStats } from '../lib/content';
+import { photoUrl } from '../lib/photo';
+import { graph, personSchema } from '../lib/schema';
+import { site } from '../site.config';
+
+const page = (await getEntry('pages', 'about'))!;
+const { Content } = await render(page);
+const profile = { '@type': 'ProfilePage', url: `${site.url}/about/`, mainEntity: personSchema(await photoUrl(Astro.site!)) };
+---
+
+<Base title={page.data.title} description={page.data.description} jsonLd={graph(profile)}>
+	<div class="container">
+		<header class="intro">
+			<Avatar size={88} priority />
+			<div>
+				<h1>About me</h1>
+				<p class="role mono">{site.jobTitle} · {site.location}</p>
+			</div>
+		</header>
+
+		<dl class="stats">
+			{
+				site.stats.map((s) => (
+					<div>
+						<dt class="mono">{s.label}</dt>
+						<dd>{withStats(s.value)}</dd>
+					</div>
+				))
+			}
+		</dl>
+
+		<div class="prose">
+			<Content />
+		</div>
+
+		<section class="block" id="contact">
+			<h2 class="label">Contact</h2>
+			<div class="contact">
+				<div>
+					<p class="what">Projects, orders and the store</p>
+					<a href={`mailto:${site.contact.general}`}>{site.contact.general}</a>
+				</div>
+				<div>
+					<p class="what">Sponsorships and collaborations</p>
+					<a href={`mailto:${site.contact.sponsors}`}>{site.contact.sponsors}</a>
+				</div>
+			</div>
+			<p class="note">
+				I read everything, but I can't always reply to questions about building my projects. The videos and project pages usually
+				have the answer.
+			</p>
+		</section>
+
+		<section class="block">
+			<h2 class="label">Find me online</h2>
+			<SocialLinks variant="list" />
+		</section>
+
+		<section class="block">
+			<Newsletter variant="card" />
+		</section>
+	</div>
+</Base>
+
+<style>
+	.intro {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+		padding-top: clamp(1rem, 5vw, 2.5rem);
+	}
+	h1 {
+		font-size: clamp(1.8rem, 5vw, 2.3rem);
+		letter-spacing: -0.03em;
+	}
+	.role {
+		margin-top: 0.35rem;
+		font-size: 0.8rem;
+		color: var(--ink-3);
+	}
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+		gap: 1px;
+		margin: 2.25rem 0 0.5rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		overflow: hidden;
+		background: var(--rule);
+	}
+	.stats div {
+		padding: 0.9rem 1rem;
+		background: var(--surface);
+	}
+	dt {
+		font-size: 0.7rem;
+		color: var(--ink-3);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	dd {
+		margin: 0.2rem 0 0;
+		font-size: 1.5rem;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		font-variant-numeric: tabular-nums;
+	}
+	.prose {
+		margin-top: 0.5rem;
+	}
+	.block {
+		margin-top: 3.5rem;
+	}
+	.block > .label {
+		margin-bottom: 1rem;
+	}
+	.contact {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		gap: 1rem;
+	}
+	.contact > div {
+		padding: 1rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
+	.what {
+		font-size: 0.85rem;
+		color: var(--ink-3);
+	}
+	.contact a {
+		font-family: var(--font-mono);
+		font-size: 0.9rem;
+		color: var(--accent-ink);
+		word-break: break-all;
+	}
+	.note {
+		margin-top: 1rem;
+		font-size: 0.9rem;
+		color: var(--ink-2);
+	}
+</style>

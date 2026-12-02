@@ -1,0 +1,159 @@
+---
+// GitHub-style calendar of workouts over the last year. Darker = longer workout.
+import Card from './Card.astro';
+import type { TrainingDay as Day } from '../../data/numbers';
+
+interface Props {
+	days: Day[];
+	sample?: boolean;
+}
+
+const { days, sample } = Astro.props;
+
+// Columns are weeks starting on Monday; pad the first week so rows line up with weekdays.
+const firstWeekday = (new Date(days[0].date).getUTCDay() + 6) % 7;
+const cells: (Day | null)[] = [...Array(firstWeekday).fill(null), ...days];
+const weeks = Math.ceil(cells.length / 7);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthLabels = Array.from({ length: weeks }, (_, w) => {
+	const day = cells[w * 7] ?? cells[w * 7 + 6];
+	const prev = w > 0 ? (cells[(w - 1) * 7] ?? cells[(w - 1) * 7 + 6]) : null;
+	if (!day) return '';
+	const m = new Date(day.date).getUTCMonth();
+	return !prev || new Date(prev.date).getUTCMonth() !== m ? MONTHS[m] : '';
+});
+
+const level = (min: number) => (min === 0 ? 0 : min < 35 ? 1 : min < 60 ? 2 : min < 90 ? 3 : 4);
+const active = days.filter((d) => d.minutes > 0);
+const hours = Math.round(active.reduce((sum, d) => sum + d.minutes, 0) / 60);
+const fmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.type ? `${d.type}, ${d.minutes} min` : 'rest day'}`;
+---
+
+<Card title="Training" sample={sample} class="activity" plain>
+	<p class="summary">
+		<strong>{active.length}</strong> workouts and <strong>{hours}</strong> hours of training in the last year.
+	</p>
+	<div class="scroll" data-scroll-end>
+		<div class="cal" style={`--weeks:${weeks}`}>
+			<div class="months mono" aria-hidden="true">
+				{monthLabels.map((m) => <span>{m}</span>)}
+			</div>
+			<div class="weekdays mono" aria-hidden="true">
+				<span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+			</div>
+			<div class="grid" role="img" aria-label={`${active.length} workouts in the last year`}>
+				{cells.map((d) => (d ? <span class={`c l${level(d.minutes)}`} title={describe(d)} /> : <span class="c pad" />))}
+			</div>
+		</div>
+	</div>
+	<p class="legend mono" aria-hidden="true">
+		Less <span class="c l0"></span><span class="c l1"></span><span class="c l2"></span><span class="c l3"></span><span class="c l4"></span> More
+	</p>
+</Card>
+
+<script>
+	// Start scrolled to the most recent weeks on narrow screens.
+	for (const el of document.querySelectorAll<HTMLElement>('[data-scroll-end]')) el.scrollLeft = el.scrollWidth;
+</script>
+
+<style>
+	.summary {
+		font-size: 0.95rem;
+		color: var(--ink-2);
+	}
+	.summary strong {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.scroll {
+		container-type: inline-size;
+		margin-top: 1rem;
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
+	:global(.activity) {
+		--cell: 10px;
+		--gap: 3px;
+	}
+	/* Cells grow to fill the card; below ~7px they stop shrinking and the calendar scrolls. */
+	.cal {
+		--cell: clamp(7px, calc((100cqi - 2rem) / var(--weeks) - var(--gap)), 14px);
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-rows: auto auto;
+		column-gap: 0.4rem;
+		width: max-content;
+	}
+	.months {
+		grid-area: 1 / 2;
+		display: grid;
+		grid-template-columns: repeat(var(--weeks), var(--cell));
+		gap: var(--gap);
+		margin-bottom: 0.3rem;
+		font-size: 0.62rem;
+		color: var(--ink-3);
+		white-space: nowrap;
+	}
+	.weekdays {
+		grid-area: 2 / 1;
+		display: grid;
+		grid-template-rows: repeat(7, var(--cell));
+		gap: var(--gap);
+		font-size: 0.62rem;
+		line-height: var(--cell);
+		color: var(--ink-3);
+	}
+	.grid {
+		grid-area: 2 / 2;
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(7, var(--cell));
+		grid-auto-columns: var(--cell);
+		gap: var(--gap);
+	}
+	.c {
+		display: inline-block;
+		width: var(--cell);
+		height: var(--cell);
+		border-radius: 2px;
+	}
+	.pad {
+		visibility: hidden;
+	}
+	.l0 {
+		background: var(--surface-2);
+	}
+	.l1 {
+		background: color-mix(in srgb, var(--ink) 25%, var(--surface));
+	}
+	.l2 {
+		background: color-mix(in srgb, var(--ink) 45%, var(--surface));
+	}
+	.l3 {
+		background: color-mix(in srgb, var(--ink) 68%, var(--surface));
+	}
+	.l4 {
+		background: var(--ink);
+	}
+	.grid .c:hover {
+		outline: 1.5px solid var(--accent);
+		outline-offset: 1px;
+	}
+	.legend {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 3px;
+		margin-top: 0.75rem;
+		font-size: 0.68rem;
+		color: var(--ink-3);
+	}
+	.legend .c:first-child {
+		margin-left: 0.3rem;
+	}
+	.legend .c:last-child {
+		margin-right: 0.3rem;
+	}
+</style>

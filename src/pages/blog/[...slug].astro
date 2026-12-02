@@ -1,0 +1,230 @@
+---
+import { getImage, Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Avatar from '../../components/Avatar.astro';
+import Icon from '../../components/Icon.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import Callout from '../../components/mdx/Callout.astro';
+import Expand from '../../components/mdx/Expand.astro';
+import Figure from '../../components/mdx/Figure.astro';
+import LineChart from '../../components/mdx/LineChart.astro';
+import YouTube from '../../components/mdx/YouTube.astro';
+import Base from '../../layouts/Base.astro';
+import { formatDate, getPosts, postUrl, postViews, readingMinutes, withStats, type Post } from '../../lib/content';
+import { articleSchema, graph } from '../../lib/schema';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+	const posts = await getPosts();
+	return posts.map((post) => ({
+		params: { slug: post.id },
+		props: { post, more: posts.filter((p) => p.id !== post.id).slice(0, 3) },
+	}));
+}
+
+interface Props {
+	post: Post;
+	more: Post[];
+}
+
+const { post, more } = Astro.props;
+const { title, description, date, updated, cover, coverAlt, tags, draft } = post.data;
+const { Content } = await render(post);
+const url = new URL(postUrl(post), Astro.site).href;
+const views = postViews(post.id);
+const shareImage = new URL(
+	cover ? (await getImage({ src: cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' })).src : '/og.png',
+	Astro.site,
+).href;
+
+// These components can be used in any .mdx post without importing them.
+const components = { YouTube, Figure, Callout, Expand, LineChart };
+---
+
+<Base
+	title={title}
+	description={description}
+	image={cover}
+	type="article"
+	publishedTime={date}
+	markdownPath={`/blog/${post.id}.md`}
+	jsonLd={graph(articleSchema({ title, description, url, date, updated, image: shareImage }))}
+	noindex={draft}
+>
+	<article class="container">
+		<header class="post-head">
+			<p class="meta mono">
+				<time datetime={date.toISOString()}>{formatDate(date)}</time>
+				<span>·</span>
+				<span>{readingMinutes(post.body)} min read</span>
+				{
+					views > 0 && (
+						<Fragment>
+							<span>·</span>
+							<span>{views.toLocaleString('en')} views</span>
+						</Fragment>
+					)
+				}
+				{draft && <span class="draft">draft</span>}
+			</p>
+			<h1>{title}</h1>
+			<p class="dek">{description}</p>
+			{
+				updated && (
+					<p class="updated mono">
+						Updated <time datetime={updated.toISOString()}>{formatDate(updated)}</time>
+					</p>
+				)
+			}
+		</header>
+
+		{cover && <Image src={cover} alt={coverAlt ?? ''} class="cover" widths={[720, 1080, 1440]} sizes="(min-width: 46rem) 42rem, 100vw" loading="eager" />}
+
+		<div class="prose">
+			<Content components={components} />
+		</div>
+
+		{
+			tags.length > 0 && (
+				<ul class="tags mono">
+					{tags.map((t) => (
+						<li>#{t}</li>
+					))}
+				</ul>
+			)
+		}
+
+		<footer class="post-foot">
+			<div class="author">
+				<Avatar size={52} />
+				<p>
+					<strong>Written by {site.name}.</strong>
+					{withStats(site.intro)} <a href="/about/">More about me</a>.
+				</p>
+			</div>
+
+			<Newsletter variant="card" />
+
+			{
+				more.length > 0 && (
+					<nav class="more" aria-label="More posts">
+						<h2 class="label">Keep reading</h2>
+						<ul>
+							{more.map((p) => (
+								<li>
+									<a href={postUrl(p)}>
+										<span>{p.data.title}</span>
+										<time class="mono" datetime={p.data.date.toISOString()}>
+											{formatDate(p.data.date)}
+										</time>
+									</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)
+			}
+			<a class="arrow-link" href="/"><Icon name="arrow-right" size={14} class="back" /> All posts and videos</a>
+		</footer>
+	</article>
+</Base>
+
+<style>
+	.post-head {
+		padding-top: clamp(1.5rem, 6vw, 3.5rem);
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		font-size: 0.8rem;
+		color: var(--ink-3);
+	}
+	.draft {
+		padding: 0 0.4rem;
+		border-radius: 4px;
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+	}
+	h1 {
+		margin-top: 0.8rem;
+		font-size: clamp(1.9rem, 6vw, 2.6rem);
+		line-height: 1.12;
+		letter-spacing: -0.03em;
+	}
+	.dek {
+		margin-top: 1rem;
+		font-size: 1.17rem;
+		line-height: 1.55;
+		color: var(--ink-2);
+	}
+	.updated {
+		margin-top: 0.75rem;
+		font-size: 0.75rem;
+		color: var(--ink-3);
+	}
+	.cover {
+		width: 100%;
+		margin-top: 2rem;
+		border-radius: var(--radius);
+	}
+	.prose {
+		margin-top: 2.25rem;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 0.9rem;
+		margin: 2.5rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.8rem;
+		color: var(--ink-3);
+	}
+	.post-foot {
+		display: flex;
+		flex-direction: column;
+		gap: 2rem;
+		margin-top: 3.5rem;
+		padding-top: 2.5rem;
+		border-top: 1px solid var(--rule);
+	}
+	.author {
+		display: flex;
+		gap: 1rem;
+		align-items: flex-start;
+		font-size: 0.95rem;
+		color: var(--ink-2);
+	}
+	.author strong {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.more ul {
+		list-style: none;
+		margin: 1rem 0 0;
+		padding: 0;
+		border-top: 1px solid var(--rule);
+	}
+	.more a {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.75rem 0;
+		border-bottom: 1px solid var(--rule);
+		text-decoration: none;
+		font-weight: 500;
+	}
+	.more a:hover span {
+		color: var(--accent-ink);
+	}
+	.more time {
+		flex: none;
+		font-size: 0.75rem;
+		font-weight: 400;
+		color: var(--ink-3);
+	}
+	.post-foot :global(.back) {
+		rotate: 180deg;
+	}
+</style>

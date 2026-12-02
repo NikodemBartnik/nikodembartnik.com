@@ -1,0 +1,337 @@
+/*
+ * Design tokens. Every color is defined once with light-dark(), so dark mode
+ * follows the visitor's system setting, and [data-theme] on <html> overrides it.
+ * Components and interactive widgets should only use these variables.
+ */
+:root {
+	color-scheme: light dark;
+
+	--paper: light-dark(#f6f4ee, #131311);
+	--surface: light-dark(#fbfaf7, #1b1a17);
+	--surface-2: light-dark(#efece4, #24231f);
+	--ink: light-dark(#1b1a17, #ecebe5);
+	--ink-2: light-dark(#4d4941, #bdb9ae);
+	--ink-3: light-dark(#736e64, #8f8a7f);
+	--rule: light-dark(#dcd7cb, #2f2e29);
+	--rule-strong: light-dark(#c4beb0, #46443d);
+	--grid-line: light-dark(rgb(27 26 23 / 0.055), rgb(236 235 229 / 0.04));
+
+	/* Accent: RAL 5015 sky blue for marks, buttons and focus rings (4.7:1 on paper).
+	   Text and links use the darker RAL 5019 capri blue (7.1:1). */
+	--accent: light-dark(#2271b3, #4a8ed4);
+	--accent-ink: light-dark(#1b5583, #7cb4e6);
+	--accent-soft: light-dark(rgb(34 113 179 / 0.1), rgb(74 142 212 / 0.16));
+	/* Text placed on an --accent background. */
+	--on-accent: light-dark(#ffffff, #0b1520);
+	--warn: light-dark(#d9541e, #f07a43);
+
+	/* Chart series colors, in this fixed order. Checked for color-blind separation
+	   and contrast in both modes, so use these rather than new hues. Max 4 series. */
+	--data-1: light-dark(#2271b3, #4a8ed4);
+	--data-2: light-dark(#e4572e, #e85a2c);
+	--data-3: light-dark(#8a5cc2, #9670d0);
+	--data-4: light-dark(#3d8a5a, #3f9c69);
+
+	--shadow-color: light-dark(rgb(27 26 23 / 0.08), rgb(0 0 0 / 0.45));
+	--shadow: 0 1px 1px var(--shadow-color), 0 6px 20px -10px var(--shadow-color);
+
+	--w-prose: 42rem;
+	--w-wide: 60rem;
+	--w-page: 72rem;
+	--gutter: clamp(1rem, 4vw, 2rem);
+	--radius: 12px;
+	--radius-sm: 7px;
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-padding-top: 2rem;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	overflow-x: clip;
+	background: var(--paper);
+	color: var(--ink);
+	font: 400 1.0625rem/1.65 var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+/* Faint engineering-paper grid at the top of every page. */
+body::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	height: 34rem;
+	z-index: -1;
+	pointer-events: none;
+	background-image:
+		linear-gradient(var(--grid-line) 1px, transparent 1px),
+		linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+	background-size: 24px 24px;
+	background-position: center -1px;
+	mask-image: linear-gradient(to bottom, #000 20%, transparent);
+}
+
+main {
+	flex: 1;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	margin: 0;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.018em;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0;
+	text-wrap: pretty;
+}
+
+a {
+	color: inherit;
+	text-decoration-line: underline;
+	text-decoration-thickness: 1px;
+	text-decoration-color: var(--rule-strong);
+	text-underline-offset: 0.22em;
+	transition: text-decoration-color 0.15s, color 0.15s;
+}
+a:hover {
+	text-decoration-color: var(--accent);
+}
+
+img,
+svg,
+video,
+iframe {
+	display: block;
+	max-width: 100%;
+}
+img {
+	height: auto;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+}
+
+figure {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+::selection {
+	background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* ---------- Layout helpers ---------- */
+
+.container {
+	width: 100%;
+	max-width: calc(var(--w-prose) + 2 * var(--gutter));
+	margin-inline: auto;
+	padding-inline: var(--gutter);
+}
+.container.wide {
+	max-width: calc(var(--w-wide) + 2 * var(--gutter));
+}
+.container.page {
+	max-width: calc(var(--w-page) + 2 * var(--gutter));
+}
+
+/* Small uppercase mono label, like an annotation on a technical drawing. */
+.label {
+	display: flex;
+	align-items: center;
+	gap: 0.65em;
+	margin: 0;
+	font: 500 0.75rem/1 var(--font-mono);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-3);
+}
+.label::before {
+	content: '';
+	width: 0.9em;
+	height: 2px;
+	background: var(--accent);
+}
+
+.mono {
+	font-family: var(--font-mono);
+}
+
+.muted {
+	color: var(--ink-2);
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.arrow-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35em;
+	font: 500 0.875rem var(--font-mono);
+	color: var(--ink-2);
+	text-decoration: none;
+}
+.arrow-link:hover {
+	color: var(--accent-ink);
+}
+
+/* ---------- Long-form content ---------- */
+
+.prose {
+	font-size: 1.0625rem;
+	line-height: 1.72;
+}
+.prose > * {
+	margin-block: 0;
+}
+.prose > * + * {
+	margin-top: 1.3em;
+}
+.prose h2 {
+	font-size: 1.45rem;
+	margin-top: 2.3em;
+}
+.prose h3 {
+	font-size: 1.18rem;
+	margin-top: 1.9em;
+}
+.prose h2 + *,
+.prose h3 + * {
+	margin-top: 0.7em;
+}
+.prose a {
+	color: var(--accent-ink);
+	text-decoration-color: color-mix(in srgb, var(--accent-ink) 35%, transparent);
+}
+.prose a:hover {
+	text-decoration-color: currentColor;
+}
+.prose strong {
+	font-weight: 600;
+}
+.prose ul,
+.prose ol {
+	padding-left: 1.3em;
+}
+.prose li + li {
+	margin-top: 0.35em;
+}
+.prose li::marker {
+	color: var(--ink-3);
+}
+.prose blockquote {
+	margin-inline: 0;
+	padding-left: 1.1em;
+	border-left: 2px solid var(--accent);
+	color: var(--ink-2);
+}
+.prose hr {
+	border: 0;
+	border-top: 1px solid var(--rule);
+	margin-block: 2.6em;
+}
+.prose img {
+	border-radius: var(--radius-sm);
+}
+.prose :not(pre) > code {
+	font: 0.86em var(--font-mono);
+	background: var(--surface-2);
+	padding: 0.12em 0.38em;
+	border-radius: 4px;
+}
+.prose pre {
+	font: 0.85rem/1.6 var(--font-mono);
+	padding: 1rem 1.15rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-sm);
+	background: var(--surface) !important;
+	overflow-x: auto;
+}
+.astro-code,
+.astro-code span {
+	color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.95rem;
+}
+@media (max-width: 640px) {
+	.prose table {
+		display: block;
+		overflow-x: auto;
+	}
+}
+.prose th,
+.prose td {
+	padding: 0.55em 0.75em;
+	border-bottom: 1px solid var(--rule);
+	text-align: left;
+	vertical-align: top;
+}
+.prose th {
+	font: 500 0.72rem var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--ink-3);
+}
+
+/* Lets figures, charts and widgets break out wider than the text column. */
+.prose > .wide {
+	width: min(var(--w-wide), 100vw - 2 * var(--gutter));
+	margin-left: 50%;
+	translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

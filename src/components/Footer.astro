@@ -1,0 +1,55 @@
+---
+import SocialLinks from './SocialLinks.astro';
+import { totalViews } from '../lib/content';
+import { site } from '../site.config';
+
+interface Props {
+	width?: 'prose' | 'wide' | 'page';
+}
+
+const { width = 'prose' } = Astro.props;
+---
+
+<footer class:list={['container', width !== 'prose' && width]}>
+	<SocialLinks />
+	<div class="meta mono">
+		<span>
+			© {new Date().getFullYear()} {site.name} · {site.location}
+			{totalViews > 0 && ` · ${totalViews.toLocaleString('en')} views`}
+		</span>
+		<span class="links">
+			<a href="/rss.xml">RSS</a>
+			<a href="/llms.txt">llms.txt</a>
+			<a href="/links/">All links</a>
+		</span>
+	</div>
+</footer>
+
+<style>
+	footer {
+		margin-top: 5rem;
+		padding-block: 1.75rem 2.5rem;
+		border-top: 1px solid var(--rule);
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
+		font-size: 0.78rem;
+		color: var(--ink-3);
+	}
+	.links {
+		display: flex;
+		gap: 1rem;
+	}
+	.links a {
+		text-decoration: none;
+	}
+	.links a:hover {
+		color: var(--ink);
+	}
+</style>

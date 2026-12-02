@@ -1,0 +1,284 @@
+---
+// Places I've been: a draggable globe with visited countries shaded, plus flags and counts.
+// The globe's map data (about 110 KB) only loads when the card scrolls into view.
+import countries from 'i18n-iso-countries';
+import en from 'i18n-iso-countries/langs/en.json';
+import * as flags from 'country-flag-icons/string/3x2';
+import Card from './Card.astro';
+import type { Place } from '../../data/places';
+
+interface Props {
+	places: Place[];
+	sample?: boolean;
+}
+
+const { places, sample } = Astro.props;
+countries.registerLocale(en);
+
+const name = (code: string) => countries.getName(code, 'en', { select: 'alias' }) ?? code;
+const flag = (code: string) => (flags as Record<string, string>)[code] ?? '';
+const codes = [...new Set(places.map((p) => p.country))];
+const visited = codes.map((code) => countries.alpha2ToNumeric(code)).filter(Boolean);
+const dots = places.map((p) => [p.lon, p.lat]);
+---
+
+<Card title="Places" sample={sample} class="places" plain>
+	<div class="layout">
+		<div class="globe-wrap">
+			<svg class="globe" viewBox="0 0 400 400" role="img" aria-label={`Globe showing ${codes.length} visited countries`} data-globe data-visited={JSON.stringify(visited)} data-places={JSON.stringify(dots)}>
+				<circle class="placeholder" cx="200" cy="200" r="194"></circle>
+			</svg>
+			<p class="hint mono">Drag to spin</p>
+		</div>
+
+		<div class="info">
+			<p class="count">
+				<strong>{places.length}</strong> places in <strong>{codes.length}</strong> countries
+			</p>
+			<ul class="flags">
+				{
+					codes.map((code) => (
+						<li title={name(code)}>
+							<span class="flag" set:html={flag(code)} />
+							<span class="sr-only">{name(code)}</span>
+						</li>
+					))
+				}
+			</ul>
+			<details>
+				<summary class="mono">All places</summary>
+				<ul class="list">
+					{
+						places.map((p) => (
+							<li>
+								<span class="flag" set:html={flag(p.country)} />
+								{p.city}, {name(p.country)}
+							</li>
+						))
+					}
+				</ul>
+			</details>
+		</div>
+	</div>
+</Card>
+
+<script>
+	import type { Topology, GeometryCollection } from 'topojson-specification';
+
+	for (const svg of document.querySelectorAll<SVGSVGElement>('[data-globe]')) {
+		const visited = new Set<string>(JSON.parse(svg.dataset.visited!));
+		const places: [number, number][] = JSON.parse(svg.dataset.places!);
+
+		const start = async () => {
+			const [{ geoOrthographic, geoPath, geoGraticule10, geoDistance }, { feature }, atlas] = await Promise.all([
+				import('d3-geo'),
+				import('topojson-client'),
+				import('world-atlas/countries-110m.json'),
+			]);
+			const world = atlas.default as unknown as Topology<{ countries: GeometryCollection }>;
+			const shapes = feature(world, world.objects.countries).features;
+
+			const projection = geoOrthographic().scale(194).translate([200, 200]).rotate([-15, -30, 0]);
+			const path = geoPath(projection);
+			const graticule = geoGraticule10();
+
+			svg.replaceChildren();
+			const add = (tag: string, cls: string) => {
+				const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+				node.setAttribute('class', cls);
+				svg.append(node);
+				return node;
+			};
+			const sphere = add('path', 'sphere');
+			const grid = add('path', 'graticule');
+			const land = shapes.map((shape) => [add('path', visited.has(String(shape.id)) ? 'country visited' : 'country'), shape] as const);
+			const dots = places.map((coords) => {
+				const dot = add('circle', 'dot');
+				dot.setAttribute('r', '3.5');
+				return [dot, coords] as const;
+			});
+
+			const draw = () => {
+				sphere.setAttribute('d', path({ type: 'Sphere' }) ?? '');
+				grid.setAttribute('d', path(graticule) ?? '');
+				for (const [node, shape] of land) node.setAttribute('d', path(shape) ?? '');
+				const [lambda, phi] = projection.rotate();
+				for (const [dot, coords] of dots) {
+					const [x, y] = projection(coords) ?? [0, 0];
+					dot.setAttribute('cx', String(x));
+					dot.setAttribute('cy', String(y));
+					// Hide dots on the far side of the globe.
+					dot.style.display = geoDistance(coords, [-lambda, -phi]) < Math.PI / 2 ? '' : 'none';
+				}
+			};
+
+			let spinning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+			let onScreen = true;
+			let dragging = false;
+			let last = 0;
+			const tick = (t: number) => {
+				if (last) {
+					const [lambda, phi] = projection.rotate();
+					projection.rotate([lambda + (t - last) * 0.006, phi, 0]);
+					draw();
+				}
+				last = t;
+				if (spinning && onScreen && !dragging) requestAnimationFrame(tick);
+				else last = 0;
+			};
+			const resume = () => spinning && onScreen && !dragging && !last && requestAnimationFrame(tick);
+
+			svg.addEventListener('pointerdown', (down) => {
+				dragging = true;
+				svg.setPointerCapture(down.pointerId);
+				let px = down.clientX;
+				let py = down.clientY;
+				const move = (e: PointerEvent) => {
+					const [lambda, phi] = projection.rotate();
+					projection.rotate([lambda + (e.clientX - px) * 0.4, Math.max(-75, Math.min(75, phi - (e.clientY - py) * 0.4)), 0]);
+					px = e.clientX;
+					py = e.clientY;
+					draw();
+				};
+				const up = () => {
+					dragging = false;
+					svg.removeEventListener('pointermove', move);
+					resume();
+				};
+				svg.addEventListener('pointermove', move);
+				svg.addEventListener('pointerup', up, { once: true });
+				svg.addEventListener('pointercancel', up, { once: true });
+			});
+
+			new IntersectionObserver(([entry]) => {
+				onScreen = entry.isIntersecting;
+				resume();
+			}).observe(svg);
+			draw();
+			resume();
+		};
+
+		const lazy = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				lazy.disconnect();
+				start();
+			},
+			{ rootMargin: '300px' },
+		);
+		lazy.observe(svg);
+	}
+</script>
+
+<style>
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		align-items: center;
+		gap: 1.5rem;
+	}
+	.globe-wrap {
+		position: relative;
+	}
+	.globe {
+		width: 100%;
+		max-width: 22rem;
+		margin-inline: auto;
+		cursor: grab;
+		touch-action: pan-y;
+		user-select: none;
+	}
+	.globe:active {
+		cursor: grabbing;
+	}
+	.globe :global(.placeholder),
+	.globe :global(.sphere) {
+		fill: var(--paper);
+		stroke: var(--rule-strong);
+		stroke-width: 1;
+	}
+	.globe :global(.graticule) {
+		fill: none;
+		stroke: var(--rule);
+		stroke-width: 0.6;
+	}
+	.globe :global(.country) {
+		fill: var(--surface-2);
+		stroke: var(--rule-strong);
+		stroke-width: 0.4;
+	}
+	.globe :global(.visited) {
+		fill: color-mix(in srgb, var(--accent) 45%, var(--surface));
+		stroke: var(--accent);
+	}
+	.globe :global(.dot) {
+		fill: var(--ink);
+		stroke: var(--paper);
+		stroke-width: 1.5;
+	}
+	.hint {
+		margin-top: 0.4rem;
+		text-align: center;
+		font-size: 0.68rem;
+		color: var(--ink-3);
+	}
+	.count {
+		font-size: 1.15rem;
+		color: var(--ink-2);
+	}
+	.count strong {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.flags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0.6rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.flag {
+		display: inline-flex;
+		width: 1.35rem;
+		height: 0.9rem;
+		flex: none;
+		border-radius: 2px;
+		overflow: hidden;
+		box-shadow: 0 0 0 1px var(--rule);
+	}
+	.flag :global(svg) {
+		width: 100%;
+		height: 100%;
+	}
+	details {
+		margin-top: 1rem;
+	}
+	summary {
+		font-size: 0.75rem;
+		color: var(--ink-3);
+		cursor: pointer;
+	}
+	summary:hover {
+		color: var(--ink);
+	}
+	.list {
+		display: grid;
+		gap: 0.35rem;
+		margin: 0.6rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.85rem;
+		color: var(--ink-2);
+	}
+	.list li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	@media (max-width: 640px) {
+		.layout {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

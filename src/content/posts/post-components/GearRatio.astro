@@ -1,0 +1,218 @@
+---
+// Example of a custom interactive widget that lives next to the post that uses it.
+// Two meshing spur gears: drag the sliders to change tooth counts and watch the ratio.
+---
+
+<figure class="gears wide" data-gears>
+	<div class="stage">
+		<svg class="svg" role="img" aria-label="Two meshing gears rotating">
+			<g class="g1"><path class="gear driver"></path><circle class="hub" r="2.2"></circle><circle class="mark" r="1"></circle></g>
+			<g class="g2"><path class="gear driven"></path><circle class="hub" r="2.2"></circle><circle class="mark" r="1"></circle></g>
+		</svg>
+		<button class="toggle mono" type="button">Pause</button>
+	</div>
+	<div class="controls">
+		<label>
+			<span class="mono">Driver gear <output class="n1"></output> teeth</span>
+			<input type="range" class="r1" min="8" max="40" value="12" />
+		</label>
+		<label>
+			<span class="mono">Driven gear <output class="n2"></output> teeth</span>
+			<input type="range" class="r2" min="8" max="60" value="30" />
+		</label>
+		<dl class="readout">
+			<div><dt class="mono">Ratio</dt><dd class="ratio"></dd></div>
+			<div><dt class="mono">Output at 100 RPM in</dt><dd class="rpm"></dd></div>
+			<div><dt class="mono">Torque multiplier</dt><dd class="torque"></dd></div>
+		</dl>
+	</div>
+</figure>
+
+<script>
+	// Builds a simple trapezoid-tooth gear outline centered on (0, 0). Module = 1.
+	function gearPath(teeth: number) {
+		const r = teeth / 2;
+		const tip = r + 1;
+		const root = r - 1.25;
+		const p = (2 * Math.PI) / teeth;
+		const pt = (rad: number, a: number) => `${(rad * Math.cos(a)).toFixed(3)} ${(rad * Math.sin(a)).toFixed(3)}`;
+		let d = `M${pt(root, -0.3 * p)}`;
+		for (let i = 0; i < teeth; i++) {
+			const c = i * p;
+			d += `L${pt(tip, c - 0.15 * p)}L${pt(tip, c + 0.15 * p)}L${pt(root, c + 0.3 * p)}`;
+			d += `A${root} ${root} 0 0 1 ${pt(root, c + 0.7 * p)}`;
+		}
+		return d + 'Z';
+	}
+
+	for (const el of document.querySelectorAll<HTMLElement>('[data-gears]')) {
+		const $ = <T extends Element>(s: string) => el.querySelector<T>(s)!;
+		const svg = $<SVGSVGElement>('.svg');
+		const g1 = $<SVGGElement>('.g1');
+		const g2 = $<SVGGElement>('.g2');
+		const r1 = $<HTMLInputElement>('.r1');
+		const r2 = $<HTMLInputElement>('.r2');
+		const toggle = $<HTMLButtonElement>('.toggle');
+		let n1 = 0;
+		let n2 = 0;
+		let angle = 0;
+		let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let visible = true;
+		let last = 0;
+
+		const update = () => {
+			n1 = +r1.value;
+			n2 = +r2.value;
+			$<SVGPathElement>('.driver').setAttribute('d', gearPath(n1));
+			$<SVGPathElement>('.driven').setAttribute('d', gearPath(n2));
+			// Marks sit on the pitch circle so the rotation is easy to follow.
+			g1.querySelector('.mark')!.setAttribute('cx', String(n1 / 2 - 2.5));
+			g2.querySelector('.mark')!.setAttribute('cx', String(n2 / 2 - 2.5));
+			const pad = 2;
+			const h = Math.max(n1, n2) / 2 + 1 + pad;
+			const left = n1 / 2 + 1 + pad;
+			const width = left + (n1 + n2) / 2 + n2 / 2 + 1 + pad;
+			svg.setAttribute('viewBox', `${-left} ${-h} ${width} ${2 * h}`);
+			const ratio = n2 / n1;
+			$('.n1').textContent = String(n1);
+			$('.n2').textContent = String(n2);
+			$('.ratio').textContent = `${ratio.toFixed(2)} : 1`;
+			$('.rpm').textContent = `${(100 / ratio).toFixed(1)} RPM`;
+			$('.torque').textContent = `× ${ratio.toFixed(2)}`;
+			draw();
+		};
+
+		const draw = () => {
+			const a1 = (angle * 180) / Math.PI;
+			// The driven gear turns the other way, slower by n1/n2, offset half a tooth so the teeth mesh.
+			const a2 = ((-angle * n1) / n2 + Math.PI - Math.PI / n2) * (180 / Math.PI);
+			g1.setAttribute('transform', `rotate(${a1})`);
+			g2.setAttribute('transform', `translate(${(n1 + n2) / 2} 0) rotate(${a2})`);
+		};
+
+		const tick = (t: number) => {
+			if (last) angle += ((t - last) / 1000) * 0.9;
+			last = t;
+			draw();
+			if (playing && visible) requestAnimationFrame(tick);
+			else last = 0;
+		};
+		const start = () => playing && visible && requestAnimationFrame(tick);
+
+		toggle.textContent = playing ? 'Pause' : 'Play';
+		toggle.addEventListener('click', () => {
+			playing = !playing;
+			toggle.textContent = playing ? 'Pause' : 'Play';
+			start();
+		});
+		r1.addEventListener('input', update);
+		r2.addEventListener('input', update);
+		new IntersectionObserver(([entry]) => {
+			visible = entry.isIntersecting;
+			start();
+		}).observe(el);
+		update();
+	}
+</script>
+
+<style>
+	.gears {
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
+		gap: 1.5rem;
+		padding: 1.25rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.stage {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 14rem;
+	}
+	.svg {
+		width: 100%;
+		height: 100%;
+		max-height: 18rem;
+	}
+	.gear {
+		stroke-width: 0.25;
+		stroke-linejoin: round;
+	}
+	.driver {
+		fill: var(--surface-2);
+		stroke: var(--ink-2);
+	}
+	.driven {
+		fill: var(--accent-soft);
+		stroke: var(--accent);
+	}
+	.hub {
+		fill: var(--surface);
+		stroke: var(--ink-3);
+		stroke-width: 0.25;
+	}
+	.mark {
+		fill: var(--ink);
+	}
+	.toggle {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		padding: 0.2rem 0.6rem;
+		border: 1px solid var(--rule);
+		border-radius: 999px;
+		background: var(--paper);
+		font-size: 0.72rem;
+		cursor: pointer;
+	}
+	.controls {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 1rem;
+	}
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		font-size: 0.78rem;
+		color: var(--ink-2);
+	}
+	output {
+		color: var(--ink);
+		font-weight: 500;
+	}
+	input[type='range'] {
+		width: 100%;
+		accent-color: var(--accent);
+	}
+	.readout {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0.5rem 0 0;
+		padding-top: 1rem;
+		border-top: 1px dashed var(--rule-strong);
+	}
+	.readout div {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
+	}
+	dt {
+		font-size: 0.72rem;
+		color: var(--ink-3);
+	}
+	dd {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	@media (max-width: 640px) {
+		.gears {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

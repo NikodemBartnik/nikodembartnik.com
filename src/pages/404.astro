@@ -1,0 +1,26 @@
+---
+import Icon from '../components/Icon.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" noindex>
+	<div class="container">
+		<p class="label">Error 404</p>
+		<h1>This part isn't in the parts bin.</h1>
+		<p class="muted">The page may have moved, or the link has a typo.</p>
+		<a class="arrow-link" href="/">Back to the homepage <Icon name="arrow-right" size={14} /></a>
+	</div>
+</Base>
+
+<style>
+	.container {
+		padding-top: 4rem;
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		align-items: flex-start;
+	}
+	h1 {
+		font-size: 2rem;
+	}
+</style>

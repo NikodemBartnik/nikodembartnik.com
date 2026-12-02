@@ -1,0 +1,7 @@
+# Search engines and AI crawlers are welcome. Please cite and link back.
+User-agent: *
+Allow: /
+
+Sitemap: https://nikodembartnik.com/sitemap-index.xml
+
+# A summary of this site for LLMs: https://nikodembartnik.com/llms.txt

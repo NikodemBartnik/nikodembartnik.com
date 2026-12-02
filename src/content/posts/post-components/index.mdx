@@ -1,0 +1,74 @@
+---
+title: Post components cheat sheet
+description: Every building block you can use in a post, with copy-paste examples. This is a draft, so it only shows up in npm run dev.
+date: 2026-10-27
+draft: true
+pinned: true
+tags: [meta]
+---
+
+import GearRatio from './GearRatio.astro';
+
+This post is a living reference. It is marked `draft: true`, so you can see it at `localhost:4321/blog/post-components/` while running `npm run dev`, but it is never published. Copy whatever you need.
+
+## Plain Markdown
+
+Regular **Markdown** works everywhere: _italics_, [links](https://indystry.cc/), lists, `inline code`, quotes and tables.
+
+> Every complex machine is built from simple parts.
+
+| Part        | Material | Qty |
+| ----------- | -------- | --- |
+| Gantry plate | Steel 6 mm | 2 |
+| Bearing block | PETG | 8 |
+
+```python
+ratio = driven_teeth / driver_teeth
+print(f"{ratio:.2f}:1")
+```
+
+Images next to the post are optimized automatically. Put `photo.jpg` in this folder and write `![IndyMill on the bench](./photo.jpg)`.
+
+## YouTube video
+
+Loads only a thumbnail until the reader presses play, so pages stay fast.
+
+<YouTube id="59JTCvpG_Ec" title="I Built a Talking Robot That Runs AI Locally" caption="Add wide to make it break out of the text column." />
+
+## Figure with caption
+
+<Figure src="https://i.ytimg.com/vi/WqZnCp0vDfU/hqdefault.jpg" alt="Robotic gripper" caption="Use an imported local image for automatic resizing: import photo from './photo.jpg'." />
+
+## Callouts
+
+<Callout type="tip">Print gears in PETG or nylon. PLA creeps under constant load.</Callout>
+
+<Callout type="warning" title="Before you power it on">Double-check the stepper driver current limit, or the motors will cook.</Callout>
+
+## Click to learn more
+
+<Expand title="Why does a planetary gearbox have such a high ratio?">
+With the ring gear fixed, the sun drives the planets and the carrier is the output. The ratio is **1 + ring / sun**, so a 60-tooth ring and a 12-tooth sun give 6:1 in a single compact stage.
+</Expand>
+
+## Interactive chart
+
+Hover or tap the chart, or focus it and use the arrow keys. The data table underneath is always there for readers and LLMs.
+
+<LineChart
+	title="Single-stage planetary ratio vs sun gear size"
+	data={[10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map((s) => ({ sun: s, r48: 1 + 48 / s, r60: 1 + 60 / s, r72: 1 + 72 / s }))}
+	x="sun"
+	y={['r72', 'r60', 'r48']}
+	labels={{ r48: '48T ring', r60: '60T ring', r72: '72T ring' }}
+	xLabel="sun teeth"
+	unit=":1"
+	zero={false}
+	caption="Ratio = 1 + ring teeth / sun teeth, with the ring fixed and the carrier as output."
+/>
+
+## Custom widget
+
+Anything more specific gets its own component in the post's folder. This one is `GearRatio.astro`, imported at the top of this file. To build one, point an AI assistant at `WRITING.md`, which has the skeleton, the rules and the list of existing widgets.
+
+<GearRatio />

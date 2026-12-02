@@ -1,0 +1,183 @@
+---
+import type { Project } from '../data/projects';
+import { stars } from '../lib/content';
+import Icon from './Icon.astro';
+
+// "rows" is a compact list (like a parts list), "cards" a grid of tiles.
+interface Props {
+	projects: Project[];
+	variant?: 'rows' | 'cards';
+}
+
+const { projects, variant = 'rows' } = Astro.props;
+const fmtStars = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+---
+
+<ul class:list={['projects', variant]}>
+	{
+		projects.map((p) => {
+			const starCount = stars(p.repo);
+			return (
+				<li>
+					<a href={p.url} target="_blank" rel="noopener">
+						<span class="code mono" aria-hidden="true">
+							{p.code}
+						</span>
+						<span class="body">
+							<span class="name">
+								{p.name}
+								<Icon name="arrow-up-right" size={14} class="go" />
+							</span>
+							<span class="desc">{p.description}</span>
+							{variant === 'cards' && p.note && <span class="note mono">{p.note}</span>}
+						</span>
+						<span class="meta mono">
+							{starCount !== undefined && (
+								<span class="stars" title="GitHub stars">
+									<Icon name="star" size={13} />
+									{fmtStars(starCount)}
+								</span>
+							)}
+							{p.kind === 'business' && <span class="tag">business</span>}
+						</span>
+					</a>
+				</li>
+			);
+		})
+	}
+</ul>
+
+<style>
+	.projects {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	a {
+		text-decoration: none;
+		color: var(--ink);
+	}
+	.code {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.4rem;
+		height: 2.4rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: var(--ink-2);
+		transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+	}
+	a:hover .code {
+		border-color: var(--accent);
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+	}
+	.body {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.name {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	.name :global(.go) {
+		color: var(--ink-3);
+		opacity: 0;
+		transition: opacity 0.15s, translate 0.15s;
+	}
+	a:hover .name :global(.go) {
+		opacity: 1;
+		translate: 2px -2px;
+		color: var(--accent);
+	}
+	.desc {
+		font-size: 0.92rem;
+		color: var(--ink-2);
+		line-height: 1.5;
+	}
+	.meta {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.75rem;
+		color: var(--ink-3);
+		white-space: nowrap;
+	}
+	.stars {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.tag {
+		padding: 0.1rem 0.45rem;
+		border: 1px solid var(--rule);
+		border-radius: 999px;
+	}
+	.note {
+		margin-top: 0.5rem;
+		font-size: 0.74rem;
+		color: var(--accent-ink);
+	}
+
+	/* Rows */
+	.rows {
+		border-top: 1px solid var(--rule);
+	}
+	.rows a {
+		display: flex;
+		align-items: center;
+		gap: 0.95rem;
+		padding: 0.8rem 0.15rem;
+		border-bottom: 1px solid var(--rule);
+	}
+	.rows .meta {
+		margin-left: auto;
+		padding-left: 0.5rem;
+	}
+	@media (max-width: 520px) {
+		.rows .tag {
+			display: none;
+		}
+	}
+
+	/* Cards */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: 0.85rem;
+	}
+	.cards li {
+		display: flex;
+	}
+	.cards a {
+		flex: 1;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-rows: 1fr auto;
+		gap: 0.75rem 0.9rem;
+		padding: 1.05rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--surface);
+		transition: border-color 0.15s, box-shadow 0.15s, translate 0.15s;
+	}
+	.cards a:hover {
+		border-color: var(--rule-strong);
+		box-shadow: var(--shadow);
+		translate: 0 -1px;
+	}
+	.cards .meta {
+		grid-column: 2;
+	}
+	.cards .meta:empty {
+		display: none;
+	}
+</style>

@@ -1,0 +1,61 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+	<Icon name="moon" class="icon-moon" size={17} />
+	<Icon name="sun" class="icon-sun" size={17} />
+</button>
+
+<script>
+	const root = document.documentElement;
+	for (const button of document.querySelectorAll('.theme-toggle')) {
+		button.addEventListener('click', () => {
+			const isDark = getComputedStyle(root).colorScheme === 'dark';
+			const next = isDark ? 'light' : 'dark';
+			root.dataset.theme = next;
+			try {
+				localStorage.setItem('theme', next);
+			} catch {}
+		});
+	}
+</script>
+
+<style>
+	.theme-toggle {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--ink-2);
+		cursor: pointer;
+	}
+	.theme-toggle:hover {
+		color: var(--ink);
+		background: var(--surface-2);
+	}
+	.theme-toggle :global(svg) {
+		grid-area: 1 / 1;
+	}
+	.theme-toggle :global(.icon-sun) {
+		display: none;
+	}
+	:global(:root[data-theme='dark']) .theme-toggle :global(.icon-sun) {
+		display: block;
+	}
+	:global(:root[data-theme='dark']) .theme-toggle :global(.icon-moon) {
+		display: none;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .theme-toggle :global(.icon-sun) {
+			display: block;
+		}
+		:global(:root:not([data-theme='light'])) .theme-toggle :global(.icon-moon) {
+			display: none;
+		}
+	}
+</style>

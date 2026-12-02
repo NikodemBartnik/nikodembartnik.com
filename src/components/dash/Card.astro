@@ -1,0 +1,78 @@
+---
+// Frame for one block of the dashboard: a label, an optional link, an optional "sample data" tag.
+import Icon from '../Icon.astro';
+
+interface Props {
+	title?: string;
+	href?: string;
+	linkLabel?: string;
+	/** Marks cards that still show made-up data. */
+	sample?: boolean;
+	/** No border, background or padding: the section sits directly on the page. */
+	plain?: boolean;
+	class?: string;
+}
+
+const { title, href, linkLabel = 'More', sample = false, plain = false, class: className } = Astro.props;
+const external = href?.startsWith('http');
+---
+
+<section class:list={['card', { plain }, className]}>
+	{
+		(title || href || sample) && (
+			<header>
+				{title && <h2 class="label">{title}</h2>}
+				<span class="right">
+					{sample && <span class="sample mono">sample data</span>}
+					{href && (
+						<a class="arrow-link" href={href} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>
+							{linkLabel}
+							<Icon name={external ? 'arrow-up-right' : 'arrow-right'} size={14} />
+						</a>
+					)}
+				</span>
+			</header>
+		)
+	}
+	<slot />
+</section>
+
+<style>
+	.card {
+		padding: 1.25rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--surface);
+		min-width: 0;
+	}
+	.plain {
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1rem;
+	}
+	.right {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-left: auto;
+	}
+	.sample {
+		padding: 0.1rem 0.45rem;
+		border-radius: 4px;
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+		font-size: 0.68rem;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+	}
+	.arrow-link {
+		font-size: 0.78rem;
+	}
+</style>

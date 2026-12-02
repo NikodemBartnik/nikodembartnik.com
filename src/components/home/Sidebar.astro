@@ -1,0 +1,103 @@
+---
+// Layout B: profile in a sticky column on the left, project cards and the wall on the right.
+import Avatar from '../Avatar.astro';
+import Feed from '../Feed.astro';
+import Newsletter from '../Newsletter.astro';
+import ProjectList from '../ProjectList.astro';
+import SocialLinks from '../SocialLinks.astro';
+import Icon from '../Icon.astro';
+import { getFeed, withStats } from '../../lib/content';
+import { projects } from '../../data/projects';
+import { site } from '../../site.config';
+
+const feed = await getFeed();
+const featured = projects.filter((p) => p.featured);
+---
+
+<div class="container page layout">
+	<aside>
+		<Avatar size={104} priority />
+		<h1>{site.name}</h1>
+		<p class="role mono">{site.jobTitle}<br />{site.location}</p>
+		<p class="lede">{withStats(site.intro)}</p>
+		<p class="more"><a href="/about/">My story</a> · <a href="/links/">All links</a></p>
+		<SocialLinks />
+		<Newsletter variant="card" title="Newsletter" pitch="New projects and posts, straight from my workshop." />
+	</aside>
+
+	<div class="content">
+		<section>
+			<h2 class="label">Things I build</h2>
+			<ProjectList projects={featured} variant="cards" />
+			<a class="arrow-link all" href="/projects/">All projects <Icon name="arrow-right" size={14} /></a>
+		</section>
+
+		<section>
+			<h2 class="label">Writing &amp; videos</h2>
+			<Feed items={feed} />
+		</section>
+	</div>
+</div>
+
+<style>
+	.layout {
+		display: grid;
+		grid-template-columns: 19rem minmax(0, 1fr);
+		gap: 4.5rem;
+		padding-top: clamp(1rem, 4vw, 2.5rem);
+	}
+	aside {
+		position: sticky;
+		top: 2rem;
+		align-self: start;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	h1 {
+		margin-top: 1.3rem;
+		font-size: 2rem;
+		letter-spacing: -0.03em;
+	}
+	.role {
+		margin-top: 0.45rem;
+		font-size: 0.8rem;
+		line-height: 1.6;
+		color: var(--ink-3);
+	}
+	.lede {
+		margin-top: 1.2rem;
+		font-size: 1.02rem;
+		line-height: 1.6;
+	}
+	.more {
+		margin-top: 0.75rem;
+		font-size: 0.95rem;
+		color: var(--ink-2);
+	}
+	aside :global(.icons) {
+		margin-block: 0.9rem 1.4rem;
+	}
+	aside :global(.newsletter) {
+		width: 100%;
+	}
+	.content section + section {
+		margin-top: 3.5rem;
+	}
+	.content .label {
+		margin-bottom: 1.1rem;
+	}
+	.all {
+		margin-top: 1rem;
+	}
+
+	@media (max-width: 900px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 3.5rem;
+		}
+		aside {
+			position: static;
+		}
+	}
+</style>

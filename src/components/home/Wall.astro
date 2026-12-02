@@ -1,0 +1,113 @@
+---
+// Layout C: who you are in one sentence, then what you published recently.
+// Pinned posts (frontmatter `pinned: true`) come first. The newsletter sits a few
+// items into the wall, after readers have already seen some content. The latest
+// video follows, then training, health and places (see src/data/numbers.ts).
+import Avatar from '../Avatar.astro';
+import Feed from '../Feed.astro';
+import Icon from '../Icon.astro';
+import LatestVideo from '../LatestVideo.astro';
+import Newsletter from '../Newsletter.astro';
+import SocialLinks from '../SocialLinks.astro';
+import ActivityCalendar from '../dash/ActivityCalendar.astro';
+import HealthCard from '../dash/HealthCard.astro';
+import PlacesGlobe from '../dash/PlacesGlobe.astro';
+import { getFeed, withStats } from '../../lib/content';
+import { health, places, training } from '../../data/numbers';
+import { site } from '../../site.config';
+
+/** Posts and videos before the newsletter, and after it. The rest are on /blog/. */
+const BEFORE_NEWSLETTER = 5;
+const AFTER_NEWSLETTER = 4;
+
+const feed = await getFeed();
+const pinned = feed.filter((item) => item.pinned);
+const wall = feed.filter((item) => !item.pinned);
+const shown = wall.slice(0, BEFORE_NEWSLETTER + AFTER_NEWSLETTER);
+const workoutsLast30 = training?.data.slice(-30).filter((d) => d.minutes > 0).length;
+---
+
+<div class="container">
+	<section class="hello">
+		<Avatar size={64} priority />
+		<div>
+			<h1>{site.name}</h1>
+			<p>{withStats(site.intro)}</p>
+			<SocialLinks />
+		</div>
+	</section>
+
+	{
+		pinned.length > 0 && (
+			<section class="pinned">
+				<h2 class="label">Pinned</h2>
+				<Feed items={pinned} filter={false} group={false} />
+			</section>
+		)
+	}
+
+	<section class="wall">
+		<h2 class="sr-only">Posts and videos</h2>
+		<Feed items={shown} filter={false} insertAfter={BEFORE_NEWSLETTER}>
+			<Newsletter slot="insert" variant="strip" />
+		</Feed>
+		{
+			wall.length > shown.length && (
+				<a class="arrow-link all" href="/blog/">
+					All {feed.length} posts and videos <Icon name="arrow-right" size={14} />
+				</a>
+			)
+		}
+	</section>
+
+	<div class="more">
+		<LatestVideo />
+		{training && <ActivityCalendar days={training.data} sample={training.sample} />}
+		{health && <HealthCard health={health.data} workoutsLast30={workoutsLast30} sample={health.sample} />}
+		{places && <PlacesGlobe places={places.data} sample={places.sample} />}
+	</div>
+</div>
+
+<style>
+	.hello {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 1.25rem;
+		padding-top: clamp(0.5rem, 4vw, 2.5rem);
+	}
+	h1 {
+		font-size: 1.5rem;
+		letter-spacing: -0.025em;
+	}
+	p {
+		margin-top: 0.5rem;
+		color: var(--ink-2);
+	}
+	.hello :global(.icons) {
+		margin-top: 0.75rem;
+	}
+	.pinned {
+		margin-top: 2.5rem;
+	}
+	.pinned .label {
+		margin-bottom: 0.4rem;
+	}
+	.wall {
+		margin-top: 2.5rem;
+	}
+	.all {
+		margin-top: 1.25rem;
+	}
+	.more {
+		display: flex;
+		flex-direction: column;
+		gap: 4rem;
+		margin-top: 4rem;
+	}
+	@media (max-width: 520px) {
+		.hello {
+			grid-template-columns: 1fr;
+			gap: 1rem;
+		}
+	}
+</style>

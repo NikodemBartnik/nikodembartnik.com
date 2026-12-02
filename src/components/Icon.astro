@@ -1,0 +1,66 @@
+---
+import { siGithub, siInstagram, siInstructables, siPatreon, siX, siYoutube } from 'simple-icons';
+
+// Brand icons come from simple-icons (filled). UI icons are drawn with strokes.
+const brands: Record<string, string> = {
+	youtube: siYoutube.path,
+	instagram: siInstagram.path,
+	github: siGithub.path,
+	x: siX.path,
+	patreon: siPatreon.path,
+	instructables: siInstructables.path,
+	linkedin:
+		'M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z',
+};
+
+const strokes: Record<string, string> = {
+	sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+	moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+	'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+	'arrow-up-right': '<path d="M7 17 17 7M8 7h9v9"/>',
+	mail: '<rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 7 9 6 9-6"/>',
+	rss: '<path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>',
+	pen: '<path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+	star: '<path d="m12 2.5 2.94 5.95 6.56.96-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.96z"/>',
+	check: '<path d="M20 6 9 17l-5-5"/>',
+	plus: '<path d="M12 5v14M5 12h14"/>',
+};
+
+const fills: Record<string, string> = {
+	play: '<path d="M8 5.14v13.72a.5.5 0 0 0 .77.42l10.6-6.86a.5.5 0 0 0 0-.84L8.77 4.72a.5.5 0 0 0-.77.42Z"/>',
+};
+
+interface Props {
+	name: string;
+	size?: number;
+	class?: string;
+	label?: string;
+}
+
+const { name, size = 18, class: className, label } = Astro.props;
+const a11y = label ? { role: 'img' as const, 'aria-label': label } : { 'aria-hidden': 'true' as const };
+---
+
+{
+	brands[name] ? (
+		<svg class={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...a11y}>
+			<path d={brands[name]} />
+		</svg>
+	) : fills[name] ? (
+		<svg class={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...a11y} set:html={fills[name]} />
+	) : (
+		<svg
+			class={className}
+			width={size}
+			height={size}
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.75"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			{...a11y}
+			set:html={strokes[name] ?? ''}
+		/>
+	)
+}

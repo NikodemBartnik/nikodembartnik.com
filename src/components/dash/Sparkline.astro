@@ -1,0 +1,55 @@
+---
+// Tiny trend line for stat tiles. Hover a point for its value (native tooltip).
+interface Props {
+	values: number[];
+	/** Label for each point's tooltip, same length as values. */
+	labels?: string[];
+	unit?: string;
+	height?: number;
+}
+
+const { values, labels, unit = '', height = 36 } = Astro.props;
+const W = 160;
+const pad = 3;
+const min = Math.min(...values);
+const max = Math.max(...values);
+const x = (i: number) => (i / (values.length - 1)) * W;
+const y = (v: number) => pad + (1 - (v - min) / (max - min || 1)) * (height - 2 * pad);
+const points = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+const step = W / (values.length - 1);
+---
+
+<svg class="spark" viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" role="img" aria-label={`Trend from ${values[0]}${unit} to ${values.at(-1)}${unit}`}>
+	<path class="area" d={`M0,${height}L${points.join('L')}L${W},${height}Z`}></path>
+	<path class="line" d={`M${points.join('L')}`} vector-effect="non-scaling-stroke"></path>
+	{
+		values.map((v, i) => (
+			<rect x={x(i) - step / 2} y="0" width={step} height={height} fill="transparent">
+				<title>{`${labels?.[i] ? `${labels[i]}: ` : ''}${v}${unit}`}</title>
+			</rect>
+		))
+	}
+</svg>
+
+<style>
+	.spark {
+		display: block;
+		width: 100%;
+		height: 2.25rem;
+		overflow: visible;
+	}
+	.area {
+		fill: var(--data-1);
+		opacity: 0.1;
+	}
+	.line {
+		fill: none;
+		stroke: var(--data-1);
+		stroke-width: 1.75;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+	}
+	rect:hover {
+		fill: var(--accent-soft);
+	}
+</style>

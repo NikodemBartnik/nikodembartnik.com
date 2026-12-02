@@ -1,0 +1,90 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+import { site } from '../site.config';
+
+interface Props {
+	width?: 'prose' | 'wide' | 'page';
+	/** Hide the name, for pages that already show it big. */
+	compact?: boolean;
+}
+
+const { width = 'prose', compact = false } = Astro.props;
+const nav = [
+	{ href: '/blog/', label: 'Blog' },
+	{ href: '/projects/', label: 'Projects' },
+	{ href: '/about/', label: 'About' },
+];
+const path = Astro.url.pathname;
+---
+
+<header class:list={['container', width !== 'prose' && width]}>
+	<a href="/" class:list={['brand', { hidden: compact }]} aria-label={`${site.name}, home`}>
+		{site.name}
+	</a>
+	<nav aria-label="Main">
+		{
+			nav.map((item) => (
+				<a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
+					{item.label}
+				</a>
+			))
+		}
+		<ThemeToggle />
+	</nav>
+</header>
+
+<style>
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-block: 1.25rem;
+	}
+	.brand {
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	/* On pages that already show the name and photo large, keep the header quiet. */
+	.brand.hidden {
+		visibility: hidden;
+	}
+	nav {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		margin-right: -0.4rem;
+	}
+	nav a {
+		padding: 0.35rem 0.6rem;
+		border-radius: 999px;
+		font-size: 0.94rem;
+		color: var(--ink-2);
+		text-decoration: none;
+	}
+	nav a:hover {
+		color: var(--ink);
+		background: var(--surface-2);
+	}
+	nav a[aria-current='page'] {
+		color: var(--ink);
+	}
+	/* Name, three links and the theme toggle on one line down to 360px phones. */
+	@media (max-width: 430px) {
+		header {
+			gap: 0.5rem;
+		}
+		.brand {
+			font-size: 0.94rem;
+		}
+		nav {
+			gap: 0;
+		}
+		nav a {
+			padding-inline: 0.42rem;
+			font-size: 0.9rem;
+		}
+	}
+</style>

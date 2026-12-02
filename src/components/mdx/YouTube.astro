@@ -1,0 +1,91 @@
+---
+// Lightweight YouTube embed: shows the thumbnail and only loads YouTube's player
+// (about 1 MB) when the reader presses play. Usage: <YouTube id="59JTCvpG_Ec" />
+import Icon from '../Icon.astro';
+
+interface Props {
+	id: string;
+	title?: string;
+	/** Start time in seconds. */
+	start?: number;
+	caption?: string;
+	wide?: boolean;
+}
+
+const { id, title = 'YouTube video', start, caption, wide = false } = Astro.props;
+const params = new URLSearchParams({ autoplay: '1', rel: '0' });
+if (start) params.set('start', String(start));
+const embed = `https://www.youtube-nocookie.com/embed/${id}?${params}`;
+const watch = `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ''}`;
+---
+
+<figure class:list={['yt', { wide }]}>
+	<a class="yt-lite" href={watch} data-embed={embed} data-title={title} target="_blank" rel="noopener">
+		<img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" decoding="async" />
+		<span class="play" aria-hidden="true"><Icon name="play" size={22} /></span>
+		<span class="sr-only">Play video: {title}</span>
+	</a>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+	for (const link of document.querySelectorAll<HTMLAnchorElement>('.yt-lite')) {
+		link.addEventListener('click', (event) => {
+			event.preventDefault();
+			const iframe = document.createElement('iframe');
+			iframe.src = link.dataset.embed!;
+			iframe.title = link.dataset.title!;
+			iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+			iframe.allowFullscreen = true;
+			link.replaceWith(iframe);
+		});
+	}
+</script>
+
+<style>
+	.yt-lite,
+	.yt :global(iframe) {
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border: 0;
+		border-radius: var(--radius-sm);
+		overflow: hidden;
+		background: #000;
+	}
+	.yt-lite img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 0;
+		transition: opacity 0.2s;
+	}
+	.yt-lite:hover img {
+		opacity: 0.85;
+	}
+	.play {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		translate: -50% -50%;
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 2.8rem;
+		padding-left: 3px;
+		border-radius: 12px;
+		background: rgb(20 20 18 / 0.82);
+		color: #fff;
+		transition: background-color 0.2s, scale 0.2s;
+	}
+	.yt-lite:hover .play {
+		background: #e62117;
+		scale: 1.05;
+	}
+	figcaption {
+		margin-top: 0.6rem;
+		font-size: 0.85rem;
+		color: var(--ink-3);
+		text-align: center;
+	}
+</style>

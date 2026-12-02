@@ -1,0 +1,55 @@
+---
+import ProjectList from '../components/ProjectList.astro';
+import Base from '../layouts/Base.astro';
+import { projects } from '../data/projects';
+import { site } from '../site.config';
+
+const businesses = projects.filter((p) => p.kind === 'business');
+const openSource = projects.filter((p) => p.kind === 'project');
+---
+
+<Base
+	title="Projects"
+	description={`Businesses, products and open-source machines built by ${site.name}: Indystry.cc, Proste Części, IndyMill CNC, IndyMower, StarTrckr and more.`}
+>
+	<div class="container">
+		<header class="head">
+			<h1>Things I build</h1>
+			<p class="muted">
+				Most of my projects are open source: the files, code and build guides are free. When a project gets popular I sometimes
+				turn it into a kit, so you can build it without sourcing every part yourself.
+			</p>
+		</header>
+
+		<section>
+			<h2 class="label">Businesses &amp; channels</h2>
+			<ProjectList projects={businesses} variant="cards" />
+		</section>
+
+		<section>
+			<h2 class="label">Open-source projects</h2>
+			<ProjectList projects={openSource} variant="cards" />
+		</section>
+	</div>
+</Base>
+
+<style>
+	.head {
+		max-width: var(--w-prose);
+		padding-top: clamp(1rem, 5vw, 2.5rem);
+	}
+	h1 {
+		font-size: clamp(1.9rem, 5vw, 2.4rem);
+		letter-spacing: -0.03em;
+	}
+	.head p {
+		margin-top: 0.9rem;
+		font-size: 1.05rem;
+	}
+	section {
+		margin-top: 3rem;
+	}
+	section > .label {
+		margin-bottom: 1.1rem;
+	}
+</style>

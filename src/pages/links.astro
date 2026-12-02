@@ -1,0 +1,56 @@
+---
+// A link-in-bio page: put nikodembartnik.com/links in your Instagram or YouTube bio.
+import Avatar from '../components/Avatar.astro';
+import Newsletter from '../components/Newsletter.astro';
+import ProjectList from '../components/ProjectList.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import Base from '../layouts/Base.astro';
+import { projects } from '../data/projects';
+import { site } from '../site.config';
+---
+
+<Base title="Links" description={`All of ${site.name}'s links: YouTube, Instagram, GitHub, projects and the newsletter.`} compactHeader>
+	<div class="container">
+		<header>
+			<Avatar size={80} priority />
+			<h1><a href="/">{site.name}</a></h1>
+			<p class="muted">{site.jobTitle}</p>
+		</header>
+
+		<Newsletter variant="card" />
+
+		<section>
+			<h2 class="label">Social</h2>
+			<SocialLinks variant="list" />
+		</section>
+
+		<section>
+			<h2 class="label">Projects</h2>
+			<ProjectList projects={projects.filter((p) => p.featured)} />
+		</section>
+	</div>
+</Base>
+
+<style>
+	h1 a {
+		text-decoration: none;
+	}
+	header {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		padding-block: clamp(1rem, 5vw, 2rem) 2rem;
+		text-align: center;
+	}
+	h1 {
+		margin-top: 0.5rem;
+		font-size: 1.6rem;
+	}
+	section {
+		margin-top: 2.5rem;
+	}
+	section > .label {
+		margin-bottom: 0.9rem;
+	}
+</style>

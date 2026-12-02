@@ -1,0 +1,140 @@
+---
+// The newest YouTube video: big thumbnail with a play button, title and date beside it.
+// Everything opens YouTube in a new tab.
+import Icon from './Icon.astro';
+import { formatDate, videos } from '../lib/content';
+import { site } from '../site.config';
+
+const video = videos[0];
+const thumb = (size: string) => `https://i.ytimg.com/vi/${video.id}/${size}.jpg`;
+---
+
+{
+	video && (
+		<section class="latest">
+			<a class="thumb" href={video.url} target="_blank" rel="noopener">
+				<img
+					src={thumb('sddefault')}
+					onerror={`this.onerror=null;this.src='${thumb('hqdefault')}'`}
+					alt=""
+					width="640"
+					height="480"
+					loading="lazy"
+					decoding="async"
+				/>
+				<span class="play" aria-hidden="true">
+					<Icon name="play" size={22} />
+				</span>
+				<span class="sr-only">Watch on YouTube: {video.title}</span>
+			</a>
+			<div class="text">
+				<p class="kicker mono">
+					<Icon name="youtube" size={14} /> My latest video
+				</p>
+				<h2>
+					<a href={video.url} target="_blank" rel="noopener">
+						{video.title}
+					</a>
+				</h2>
+				<p class="meta mono">
+					{formatDate(video.date)}
+					{video.views !== undefined && ` · ${video.views.toLocaleString('en')} views`}
+				</p>
+				<a class="button mono" href={site.youtube.channelUrl} target="_blank" rel="noopener">
+					All videos <Icon name="arrow-up-right" size={14} />
+				</a>
+			</div>
+		</section>
+	)
+}
+
+<style>
+	.latest {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		align-items: center;
+		gap: 1.5rem;
+	}
+	.thumb {
+		position: relative;
+		display: block;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--radius);
+		overflow: hidden;
+		background: var(--surface-2);
+		box-shadow: inset 0 0 0 1px var(--rule);
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: scale 0.3s;
+	}
+	.thumb:hover img {
+		scale: 1.03;
+	}
+	.play {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		translate: -50% -50%;
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		padding-left: 3px;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.92);
+		color: #1b1a17;
+		box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+		transition: scale 0.2s;
+	}
+	.thumb:hover .play {
+		scale: 1.08;
+	}
+	.kicker {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.75rem;
+		color: var(--ink-3);
+	}
+	h2 {
+		margin-top: 0.5rem;
+		font-size: 1.25rem;
+		line-height: 1.3;
+	}
+	h2 a {
+		text-decoration: none;
+	}
+	h2 a:hover {
+		color: var(--accent-ink);
+	}
+	.meta {
+		margin-top: 0.5rem;
+		font-size: 0.78rem;
+		color: var(--ink-3);
+	}
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		margin-top: 1.1rem;
+		padding: 0.4rem 0.8rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: 999px;
+		font-size: 0.8rem;
+		color: var(--ink);
+		text-decoration: none;
+		transition: border-color 0.15s, background-color 0.15s;
+	}
+	.button:hover {
+		border-color: var(--ink);
+		background: var(--surface);
+	}
+	@media (max-width: 560px) {
+		.latest {
+			grid-template-columns: 1fr;
+			gap: 1rem;
+		}
+	}
+</style>

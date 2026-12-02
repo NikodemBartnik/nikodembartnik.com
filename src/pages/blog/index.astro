@@ -1,0 +1,24 @@
+---
+// Everything ever published: posts and videos, newest first.
+import Feed from '../../components/Feed.astro';
+import Base from '../../layouts/Base.astro';
+import { getFeed } from '../../lib/content';
+import { site } from '../../site.config';
+
+const feed = await getFeed();
+---
+
+<Base title="Posts and videos" description={`Every blog post and YouTube video by ${site.name}, newest first.`}>
+	<div class="container">
+		<h1>Posts and videos</h1>
+		<Feed items={feed} />
+	</div>
+</Base>
+
+<style>
+	h1 {
+		padding-block: clamp(1rem, 5vw, 2.5rem) 1.5rem;
+		font-size: clamp(1.8rem, 5vw, 2.3rem);
+		letter-spacing: -0.03em;
+	}
+</style>

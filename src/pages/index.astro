@@ -1,0 +1,16 @@
+---
+import { homeLayouts } from '../components/home/layouts';
+import Base from '../layouts/Base.astro';
+import { photoUrl } from '../lib/photo';
+import { graph, personSchema, websiteSchema } from '../lib/schema';
+import { site } from '../site.config';
+
+// The layout is picked in site.config.ts (homeLayout).
+const layout = homeLayouts[site.homeLayout];
+const Home = layout.component;
+const person = personSchema(await photoUrl(Astro.site!));
+---
+
+<Base width={layout.width} compactHeader jsonLd={graph(websiteSchema(), person)}>
+	<Home />
+</Base>

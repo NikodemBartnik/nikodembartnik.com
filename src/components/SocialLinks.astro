@@ -1,0 +1,118 @@
+---
+import { compactNumber } from '../lib/content';
+import { site, type SocialId } from '../site.config';
+import Icon from './Icon.astro';
+
+interface Props {
+	variant?: 'icons' | 'list';
+	/** Follower counts shown next to the icons (icons variant). Platforms without a count show just the icon. */
+	counts?: Partial<Record<SocialId, number>>;
+	class?: string;
+}
+
+const { variant = 'icons', counts = {}, class: className } = Astro.props;
+---
+
+{
+	variant === 'icons' ? (
+		<ul class:list={['icons', className]}>
+			{site.socials.map((s) => {
+				const count = counts[s.id];
+				const label = count ? `${s.label}: ${count.toLocaleString('en')} followers` : s.label;
+				return (
+					<li>
+						<a href={s.url} rel="me noopener" target="_blank" aria-label={label} title={label} class:list={{ 'has-count': count }}>
+							<Icon name={s.id} size={17} />
+							{count && <span class="count mono">{compactNumber(count)}</span>}
+						</a>
+					</li>
+				);
+			})}
+		</ul>
+	) : (
+		<ul class:list={['list', className]}>
+			{site.socials.map((s) => (
+				<li>
+					<a href={s.url} rel="me noopener" target="_blank">
+						<Icon name={s.id} size={18} />
+						<span class="name">{s.label}</span>
+						{s.handle && <span class="handle mono">{s.handle}</span>}
+						<Icon name="arrow-up-right" size={15} class="go" />
+					</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+<style>
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.icons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		margin-left: -0.5rem;
+	}
+	.icons a {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 50%;
+		color: var(--ink-2);
+		transition: color 0.15s, background-color 0.15s;
+	}
+	.icons a:hover {
+		color: var(--ink);
+		background: var(--surface-2);
+	}
+	.icons .has-count {
+		text-decoration: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		width: auto;
+		padding: 0 0.6rem 0 0.5rem;
+		border-radius: 999px;
+	}
+	.count {
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.list {
+		border-top: 1px solid var(--rule);
+	}
+	.list a {
+		display: flex;
+		align-items: center;
+		gap: 0.85rem;
+		padding: 0.8rem 0.25rem;
+		border-bottom: 1px solid var(--rule);
+		text-decoration: none;
+		color: var(--ink);
+	}
+	.list a:hover {
+		background: var(--surface);
+	}
+	.list a:hover :global(.go) {
+		color: var(--accent);
+		translate: 2px -2px;
+	}
+	.name {
+		font-weight: 500;
+	}
+	.handle {
+		font-size: 0.8rem;
+		color: var(--ink-3);
+	}
+	.list :global(.go) {
+		margin-left: auto;
+		color: var(--ink-3);
+		transition: translate 0.15s, color 0.15s;
+	}
+</style>

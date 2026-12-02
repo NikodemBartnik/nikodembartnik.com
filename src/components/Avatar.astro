@@ -1,0 +1,59 @@
+---
+import { Image } from 'astro:assets';
+import { photo } from '../lib/photo';
+import { site } from '../site.config';
+
+// Uses the photo at src/assets/me.jpg; without one, a monogram is shown.
+
+interface Props {
+	size?: number;
+	class?: string;
+	priority?: boolean;
+}
+
+const { size = 40, class: className, priority = false } = Astro.props;
+const initials = site.name
+	.split(' ')
+	.map((w) => w[0])
+	.join('');
+---
+
+{
+	photo ? (
+		<Image
+			src={photo}
+			alt={site.name}
+			width={size * 2}
+			height={size * 2}
+			class:list={['avatar', className]}
+			style={`--size:${size}px`}
+			loading={priority ? 'eager' : 'lazy'}
+			fetchpriority={priority ? 'high' : undefined}
+		/>
+	) : (
+		<span class:list={['avatar', 'monogram', className]} style={`--size:${size}px`} aria-label={site.name} role="img">
+			{initials}
+		</span>
+	)
+}
+
+<style>
+	.avatar {
+		width: var(--size);
+		height: var(--size);
+		flex: none;
+		border-radius: 50%;
+		object-fit: cover;
+		background: var(--surface-2);
+		box-shadow: 0 0 0 1px var(--rule);
+	}
+	.monogram {
+		display: inline-grid;
+		place-items: center;
+		background: var(--ink);
+		color: var(--paper);
+		font: 600 calc(var(--size) * 0.36) / 1 var(--font-mono);
+		letter-spacing: -0.02em;
+		box-shadow: none;
+	}
+</style>

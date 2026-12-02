@@ -1,0 +1,47 @@
+---
+// A highlighted box for notes, tips and warnings.
+// Usage: <Callout type="tip" title="Pro tip">Print the gears at 100% infill.</Callout>
+interface Props {
+	type?: 'note' | 'tip' | 'warning';
+	title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+const defaultTitle = { note: 'Note', tip: 'Tip', warning: 'Careful' }[type];
+---
+
+<aside class:list={['callout', type]}>
+	<p class="callout-title mono">{title ?? defaultTitle}</p>
+	<div class="callout-body"><slot /></div>
+</aside>
+
+<style>
+	.callout {
+		--tone: var(--ink-3);
+		padding: 1rem 1.15rem;
+		border: 1px solid var(--rule);
+		border-left: 3px solid var(--tone);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
+	.tip {
+		--tone: var(--accent);
+	}
+	.warning {
+		--tone: var(--warn);
+	}
+	.callout-title {
+		font-size: 0.75rem;
+		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: 0.07em;
+		color: var(--ink-2);
+	}
+	.callout-body {
+		margin-top: 0.35rem;
+		font-size: 0.97rem;
+	}
+	.callout-body > :global(* + *) {
+		margin-top: 0.75em;
+	}
+</style>

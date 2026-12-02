@@ -1,0 +1,269 @@
+---
+import { Image } from 'astro:assets';
+import { formatShortDate, type FeedItem } from '../lib/content';
+import Icon from './Icon.astro';
+
+interface Props {
+	items: FeedItem[];
+	/** Show the All / Writing / Videos filter. */
+	filter?: boolean;
+	/** Render the "insert" slot (for example the newsletter box) after this many items. */
+	insertAfter?: number;
+	/** Group items under year headings. Ungrouped lists show the year on older dates instead. */
+	group?: boolean;
+}
+
+const { items, filter = true, insertAfter = 4, group = true } = Astro.props;
+const insertAt = Astro.slots.has('insert') ? items[Math.min(insertAfter, items.length) - 1] : undefined;
+
+const years = new Map<number | undefined, FeedItem[]>();
+for (const item of items) {
+	const year = group ? item.date.getUTCFullYear() : undefined;
+	years.set(year, [...(years.get(year) ?? []), item]);
+}
+const thisYear = new Date().getUTCFullYear();
+const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dateLabel = (d: Date) => (group || d.getUTCFullYear() === thisYear ? formatShortDate(d) : monthYear.format(d));
+const count = (kind: FeedItem['kind']) => items.filter((i) => i.kind === kind).length;
+const filters = [
+	{ id: 'all', label: 'All', n: items.length },
+	{ id: 'post', label: 'Writing', n: count('post') },
+	{ id: 'video', label: 'Videos', n: count('video') },
+];
+---
+
+<div class="feed" data-feed>
+	{
+		filter && (
+			<div class="filters mono" role="group" aria-label="Show">
+				{filters.map((f, i) => (
+					<button type="button" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{f.label}
+						<span class="n">{f.n}</span>
+					</button>
+				))}
+			</div>
+		)
+	}
+
+	{
+		[...years].map(([year, list]) => (
+			<section class="year" data-year>
+				{year && <h3 class="year-label mono">{year}</h3>}
+				<ol>
+					{list.map((item) => (
+						<Fragment>
+							<li data-kind={item.kind}>
+								<a href={item.href} {...(item.external ? { target: '_blank', rel: 'noopener' } : {})}>
+									<time class="date mono" datetime={item.date.toISOString()}>
+										{dateLabel(item.date)}
+									</time>
+									<span class="thumb" aria-hidden="true">
+										{typeof item.thumbnail === 'string' ? (
+											<img src={item.thumbnail} alt="" width="160" height="90" loading="lazy" decoding="async" />
+										) : item.thumbnail ? (
+											<Image src={item.thumbnail} alt="" width={160} height={90} />
+										) : (
+											<Icon name="pen" size={16} />
+										)}
+										{item.kind === 'video' && (
+											<span class="play">
+												<Icon name="play" size={11} />
+											</span>
+										)}
+									</span>
+									<span class="text">
+										<span class="title">
+											{item.title}											{item.draft && <span class="draft mono">draft</span>}
+										</span>
+										<span class="sub mono">
+											<span class="date-inline">{dateLabel(item.date)} · </span>
+											<span class="kind">{item.meta}</span>
+										</span>
+									</span>
+								</a>
+							</li>
+							{item === insertAt && (
+								<li class="insert">
+									<slot name="insert" />
+								</li>
+							)}
+						</Fragment>
+					))}
+				</ol>
+			</section>
+		))
+	}
+</div>
+
+<script>
+	for (const feed of document.querySelectorAll<HTMLElement>('[data-feed]')) {
+		const buttons = feed.querySelectorAll<HTMLButtonElement>('[data-filter]');
+		for (const button of buttons) {
+			button.addEventListener('click', () => {
+				const kind = button.dataset.filter;
+				buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+				for (const li of feed.querySelectorAll<HTMLElement>('li[data-kind]')) {
+					li.hidden = kind !== 'all' && li.dataset.kind !== kind;
+				}
+				for (const year of feed.querySelectorAll<HTMLElement>('[data-year]')) {
+					year.hidden = !year.querySelector('li:not([hidden])');
+				}
+			});
+		}
+	}
+</script>
+
+<style>
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-bottom: 1.5rem;
+	}
+	.filters button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.35rem 0.75rem;
+		border: 1px solid var(--rule);
+		border-radius: 999px;
+		background: transparent;
+		font-size: 0.8rem;
+		color: var(--ink-2);
+		cursor: pointer;
+		transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+	}
+	.filters button:hover {
+		border-color: var(--rule-strong);
+		color: var(--ink);
+	}
+	.filters button[aria-pressed='true'] {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--paper);
+	}
+	.n {
+		opacity: 0.6;
+	}
+
+	.year + .year {
+		margin-top: 2rem;
+	}
+	.year-label {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.4rem;
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--ink-3);
+		letter-spacing: 0.04em;
+	}
+	.year-label::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: var(--rule);
+	}
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	a {
+		display: grid;
+		grid-template-columns: 3.4rem 5.5rem 1fr;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.6rem 0;
+		text-decoration: none;
+		color: var(--ink);
+	}
+	.date {
+		font-size: 0.78rem;
+		color: var(--ink-3);
+	}
+	.thumb {
+		position: relative;
+		display: grid;
+		place-items: center;
+		aspect-ratio: 16 / 9;
+		border-radius: 5px;
+		overflow: hidden;
+		background: var(--surface-2);
+		color: var(--ink-3);
+		box-shadow: inset 0 0 0 1px var(--rule);
+	}
+	.thumb :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: scale 0.25s;
+	}
+	a:hover .thumb :global(img) {
+		scale: 1.04;
+	}
+	.play {
+		position: absolute;
+		left: 0.3rem;
+		bottom: 0.3rem;
+		display: grid;
+		place-items: center;
+		width: 1.15rem;
+		height: 1.15rem;
+		border-radius: 50%;
+		background: rgb(0 0 0 / 0.65);
+		color: #fff;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+	.title {
+		font-weight: 500;
+		line-height: 1.4;
+		text-wrap: pretty;
+		transition: color 0.15s;
+	}
+	a:hover .title {
+		color: var(--accent-ink);
+	}
+	.sub {
+		font-size: 0.72rem;
+		color: var(--ink-3);
+	}
+	.date-inline {
+		display: none;
+	}
+	.insert {
+		padding-block: 1rem;
+	}
+	.draft {
+		margin-left: 0.4rem;
+		padding: 0.05rem 0.4rem;
+		border-radius: 4px;
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+		font-size: 0.7rem;
+		vertical-align: 0.1em;
+	}
+
+	@media (max-width: 560px) {
+		a {
+			grid-template-columns: 5.25rem 1fr;
+			gap: 0.85rem;
+		}
+		.date {
+			display: none;
+		}
+		.date-inline {
+			display: inline;
+		}
+		.title {
+			font-size: 0.97rem;
+		}
+	}
+</style>
