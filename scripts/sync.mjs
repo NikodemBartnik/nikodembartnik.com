@@ -6,6 +6,8 @@
 //    Needs a YOUTUBE_API_KEY (GitHub secret in CI, or a .env file locally).
 //  - GitHub: star counts for every project in src/data/projects.ts that has a `repo`.
 //  - Views: total and per-post counts from GoatCounter's public counter, if it's set up.
+//  - Garmin: workout days and a few health numbers through intervals.icu (needs INTERVALS_API_KEY
+//    and INTERVALS_ATHLETE_ID). No maps, locations or times of day.
 // Runs daily in GitHub Actions (see .github/workflows/deploy.yml) and via `npm run sync`.
 // Any network failure keeps the previous data, so a sync can never break the build.
 
@@ -19,6 +21,7 @@ const channelFile = new URL('channel.json', outDir);
 const videoViewsFile = new URL('video-views.json', outDir);
 const starsFile = new URL('github.json', outDir);
 const viewsFile = new URL('views.json', outDir);
+const garminFile = new URL('garmin.json', outDir);
 
 async function readJson(url, fallback) {
 	try {
@@ -150,8 +153,83 @@ async function syncViews() {
 	console.log(`views: ${views.total} total`);
 }
 
+/**
+ * Training and health from Garmin, through intervals.icu (which is connected to Garmin officially).
+ * Needs INTERVALS_API_KEY and INTERVALS_ATHLETE_ID (GitHub secrets in CI, or .env locally).
+ *
+ * Only these numbers are kept: per day the workout type, minutes and number of workouts;
+ * sleep score (7-day average, so no single night shows), hours of sleep, VO2 max and resting
+ * heart rate. Activity names, maps, locations and times of day never leave intervals.icu.
+ * src/data/numbers.ts checks the file again and fails the build if anything else is in it.
+ */
+async function syncGarmin() {
+	const { INTERVALS_API_KEY: key, INTERVALS_ATHLETE_ID: athlete } = process.env;
+	if (!key || !athlete) {
+		console.log('garmin: no INTERVALS_API_KEY / INTERVALS_ATHLETE_ID, skipping');
+		return;
+	}
+	const headers = { Authorization: `Basic ${Buffer.from(`API_KEY:${key}`).toString('base64')}` };
+	const get = async (path) => {
+		const res = await fetch(`https://intervals.icu/api/v1/athlete/${athlete}/${path}`, { headers });
+		if (!res.ok) throw new Error(`intervals.icu returned ${res.status} for ${path.split('?')[0]}`);
+		return res.json();
+	};
+
+	const DAY = 86_400_000;
+	const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date()); // YYYY-MM-DD
+	const shift = (date, days) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+	const avg = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
+	const round = (v, digits = 0) => Math.round(v * 10 ** digits) / 10 ** digits;
+	// "WeightTraining" → "Weight training"
+	const label = (type) => (type || 'Workout').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/ (\w)/g, (m) => m.toLowerCase());
+
+	// Training: one entry per day for the last 53 weeks; the longest workout names the day.
+	const first = shift(today, -370);
+	const activities = await get(`activities?oldest=${first}&newest=${today}`);
+	const days = new Map(Array.from({ length: 371 }, (_, i) => [shift(first, i), { seconds: 0, count: 0, longest: 0, type: '' }]));
+	for (const a of activities) {
+		const day = days.get(a.start_date_local?.slice(0, 10));
+		const seconds = a.moving_time || a.elapsed_time || 0;
+		if (!day || !seconds) continue;
+		day.seconds += seconds;
+		day.count++;
+		if (seconds > day.longest) Object.assign(day, { longest: seconds, type: a.type });
+	}
+	const training = [...days].map(([date, d]) =>
+		d.count ? { date, type: label(d.type), minutes: Math.max(1, Math.round(d.seconds / 60)), count: d.count } : { date, minutes: 0 },
+	);
+
+	// Health: daily wellness values from the last 12 calendar months.
+	const [y, m] = today.split('-').map(Number);
+	const since12m = new Date(Date.UTC(y, m - 12, 1)).toISOString().slice(0, 10);
+	const since30d = shift(today, -29);
+	const wellness = (await get(`wellness?oldest=${since12m}&newest=${today}`)).sort((a, b) => a.id.localeCompare(b.id));
+	const values = (field, from = since12m) => wellness.filter((w) => w.id >= from && w[field] > 0).map((w) => ({ date: w.id, value: w[field] }));
+	const monthly = (field, digits) => {
+		const months = Map.groupBy(values(field), (v) => v.date.slice(0, 7));
+		return [...months.values()].map((list) => round(avg(list.map((v) => v.value)), digits));
+	};
+
+	const health = {};
+	const scores = values('sleepScore', since30d).map((v) => v.value);
+	if (scores.length >= 7) health.sleepScores = scores.map((_, i) => Math.round(avg(scores.slice(Math.max(0, i - 6), i + 1))));
+	const sleep = values('sleepSecs', since30d).map((v) => v.value);
+	if (sleep.length >= 7) health.sleepHours = round(avg(sleep) / 3600, 1);
+	const vo2max = monthly('vo2max', 1);
+	if (vo2max.length >= 2) health.vo2max = vo2max;
+	const restingHr = monthly('restingHR', 0);
+	if (restingHr.length >= 2) health.restingHr = restingHr;
+
+	const data = {};
+	if (training.some((d) => d.count)) data.activities = training;
+	if (Object.keys(health).length) data.health = health;
+	await writeJson(garminFile, data);
+	const workouts = training.reduce((n, d) => n + (d.count ?? 0), 0);
+	console.log(`garmin: ${workouts} workouts in the last year, health: ${Object.keys(health).join(', ') || 'none yet'}`);
+}
+
 await mkdir(outDir, { recursive: true });
-for (const task of [syncYouTube, syncChannelStats, syncGitHub, syncViews]) {
+for (const task of [syncYouTube, syncChannelStats, syncGitHub, syncViews, syncGarmin]) {
 	try {
 		await task();
 	} catch (error) {

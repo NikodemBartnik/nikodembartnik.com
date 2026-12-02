@@ -82,7 +82,9 @@ Without a key everything still works; the stats just stay at their last saved va
 The homepage ends with three sections, set up in `src/data/numbers.ts`:
 
 - **Places:** edit `src/data/places.ts` by hand, one line per city.
-- **Training and Health:** read from `src/data/generated/garmin.json` (workout days, sleep score, VO2 max, resting heart rate). The Garmin sync isn't connected yet, so the file is empty.
+- **Training and Health:** the daily sync reads your Garmin data from [intervals.icu](https://intervals.icu), which is connected to Garmin Connect, and writes `src/data/generated/garmin.json`. It needs two GitHub secrets (and the same lines in `.env` for `npm run sync` locally): `INTERVALS_API_KEY` and `INTERVALS_ATHLETE_ID`, both from intervals.icu **Settings → Developer Settings**. To pull in older history: **Settings → Connections → Garmin → Download old data** (up to a year back).
+
+Only workout dates, types and minutes, a 7-day-average sleep score, hours of sleep, VO2 max and resting heart rate are kept. No activity names, maps, locations or times of day. `src/data/numbers.ts` fails the build if anything else ever appears in `garmin.json`. Health tiles appear only for the values Garmin actually sends.
 
 A section without real data shows sample data in `npm run dev`, tagged "sample data", and is left out of the live site.
 

@@ -13,41 +13,55 @@ interface Props {
 
 const { health, workoutsLast30, sample } = Astro.props;
 const avg = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-const last = <T,>(values: T[]) => values[values.length - 1];
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
-const vo2Change = Math.round((last(health.vo2max) - health.vo2max[0]) * 10) / 10;
-const hrChange = last(health.restingHr) - health.restingHr[0];
+const change = (values: number[], digits = 0) => signed(Math.round((values.at(-1)! - values[0]) * 10 ** digits) / 10 ** digits);
 
-const tiles = [
-	{
+interface Tile {
+	label: string;
+	value: number;
+	unit: string;
+	note: string;
+	series: number[];
+	seriesUnit: string;
+}
+
+// A tile only appears when Garmin sent that value.
+const { sleepScores, sleepHours, vo2max, restingHr } = health;
+const tiles: Tile[] = [];
+if (sleepScores?.length) {
+	tiles.push({
 		label: 'Sleep score',
-		value: avg(health.sleepScores),
+		value: avg(sleepScores),
 		unit: '/ 100',
-		note: `${health.sleepHours} h a night, 30-day average`,
-		series: health.sleepScores,
+		note: sleepHours ? `${sleepHours} h a night, 30-day average` : '30-day average',
+		series: sleepScores,
 		seriesUnit: '',
-	},
-	{
+	});
+}
+if (vo2max && vo2max.length > 1) {
+	tiles.push({
 		label: 'VO2 max',
-		value: last(health.vo2max),
+		value: vo2max.at(-1)!,
 		unit: 'ml/kg/min',
-		note: `${signed(vo2Change)} in 12 months`,
-		series: health.vo2max,
+		note: `${change(vo2max, 1)} in ${vo2max.length} months`,
+		series: vo2max,
 		seriesUnit: ' ml/kg/min',
-	},
-	{
+	});
+}
+if (restingHr && restingHr.length > 1) {
+	tiles.push({
 		label: 'Resting heart rate',
-		value: last(health.restingHr),
+		value: restingHr.at(-1)!,
 		unit: 'bpm',
-		note: `${signed(hrChange)} bpm in 12 months`,
-		series: health.restingHr,
+		note: `${change(restingHr)} bpm in ${restingHr.length} months`,
+		series: restingHr,
 		seriesUnit: ' bpm',
-	},
-];
+	});
+}
 ---
 
 <Card title="Health" sample={sample} class="health" plain>
-	<div class="tiles">
+	<div class="tiles" style={`--cols:${tiles.length}`}>
 		{
 			tiles.map((t) => (
 				<div class="tile">
@@ -71,7 +85,7 @@ const tiles = [
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
 		gap: 1px;
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-sm);

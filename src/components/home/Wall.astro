@@ -24,7 +24,7 @@ const feed = await getFeed();
 const pinned = feed.filter((item) => item.pinned);
 const wall = feed.filter((item) => !item.pinned);
 const shown = wall.slice(0, BEFORE_NEWSLETTER + AFTER_NEWSLETTER);
-const workoutsLast30 = training?.data.slice(-30).filter((d) => d.minutes > 0).length;
+const workoutsLast30 = training?.data.slice(-30).reduce((n, d) => n + (d.minutes > 0 ? (d.count ?? 1) : 0), 0);
 ---
 
 <div class="container">

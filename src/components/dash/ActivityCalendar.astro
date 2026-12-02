@@ -23,17 +23,23 @@ const monthLabels = Array.from({ length: weeks }, (_, w) => {
 	const m = new Date(day.date).getUTCMonth();
 	return !prev || new Date(prev.date).getUTCMonth() !== m ? MONTHS[m] : '';
 });
+// A label needs about 3 columns; drop one that the next month's label would run into.
+monthLabels.forEach((label, w) => {
+	if (label && (monthLabels[w + 1] || monthLabels[w + 2])) monthLabels[w] = '';
+});
 
 const level = (min: number) => (min === 0 ? 0 : min < 35 ? 1 : min < 60 ? 2 : min < 90 ? 3 : 4);
 const active = days.filter((d) => d.minutes > 0);
+const workouts = active.reduce((n, d) => n + (d.count ?? 1), 0);
 const hours = Math.round(active.reduce((sum, d) => sum + d.minutes, 0) / 60);
 const fmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.type ? `${d.type}, ${d.minutes} min` : 'rest day'}`;
+const more = (d: Day) => (d.count && d.count > 1 ? ` + ${d.count - 1} more` : '');
+const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.minutes > 0 ? `${d.type}${more(d)}, ${d.minutes} min` : 'rest day'}`;
 ---
 
 <Card title="Training" sample={sample} class="activity" plain>
 	<p class="summary">
-		<strong>{active.length}</strong> workouts and <strong>{hours}</strong> hours of training in the last year.
+		<strong>{workouts}</strong> workouts and <strong>{hours}</strong> hours of training in the last year.
 	</p>
 	<div class="scroll" data-scroll-end>
 		<div class="cal" style={`--weeks:${weeks}`}>
@@ -43,7 +49,7 @@ const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.type ? `${d.t
 			<div class="weekdays mono" aria-hidden="true">
 				<span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
 			</div>
-			<div class="grid" role="img" aria-label={`${active.length} workouts in the last year`}>
+			<div class="grid" role="img" aria-label={`${workouts} workouts in the last year`}>
 				{cells.map((d) => (d ? <span class={`c l${level(d.minutes)}`} title={describe(d)} /> : <span class="c pad" />))}
 			</div>
 		</div>

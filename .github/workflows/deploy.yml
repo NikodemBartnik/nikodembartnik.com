@@ -30,11 +30,13 @@ jobs:
 
       - run: npm ci
 
-      - name: Sync YouTube videos, channel stats and GitHub stars
+      - name: Sync YouTube videos, channel stats, GitHub stars and Garmin data
         run: npm run sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+          INTERVALS_ATHLETE_ID: ${{ secrets.INTERVALS_ATHLETE_ID }}
 
       # Only the video list is committed, because the RSS feed only shows the latest 15
       # and older videos must be kept. Stats and stars are simply refetched on every build.
