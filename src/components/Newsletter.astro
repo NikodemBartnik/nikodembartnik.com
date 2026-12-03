@@ -34,7 +34,7 @@ switch (config.provider) {
 const id = `nl-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
-<form class:list={['newsletter', variant]} action={action || undefined} method="post" target="_blank" data-newsletter>
+<form class:list={['newsletter', variant]} action={action || undefined} method="post" target="_blank" data-newsletter data-provider={config.provider}>
 	{
 		variant === 'strip' ? (
 			<p class="pitch">
@@ -68,15 +68,29 @@ const id = `nl-${Math.random().toString(36).slice(2, 8)}`;
 			}
 			button.disabled = true;
 			status.textContent = 'Subscribing…';
-			try {
-				// Providers rarely send CORS headers, so the response is opaque. A resolved
-				// request means it reached the provider.
-				await fetch(form.action, { method: 'POST', body: new FormData(form), mode: 'no-cors' });
-				form.classList.add('done');
-				status.textContent = 'Almost there! Check your inbox to confirm your subscription.';
-			} catch {
-				status.textContent = 'Something went wrong. Please try again in a moment.';
+			const fail = (message = 'Something went wrong. Please try again in a moment.') => {
+				status.textContent = message;
 				button.disabled = false;
+			};
+			try {
+				if (form.dataset.provider === 'kit') {
+					// Kit allows cross-origin requests and, asked for JSON, says whether the signup
+					// worked. Without that it redirects to its success page even when it failed.
+					const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+					const result = await res.json().catch(() => ({}));
+					if (result.status !== 'success') {
+						const why: string[] = result.errors?.messages ?? [];
+						return fail(why.some((m) => /email/i.test(m)) ? 'That email address doesn’t look right. Please check it and try again.' : undefined);
+					}
+				} else {
+					// Other providers rarely send CORS headers, so the response is opaque. A resolved
+					// request means it reached the provider.
+					await fetch(form.action, { method: 'POST', body: new FormData(form), mode: 'no-cors' });
+				}
+				form.classList.add('done');
+				status.textContent = 'Almost there! Check your inbox (and spam folder) to confirm your subscription.';
+			} catch {
+				fail();
 			}
 		});
 	}
