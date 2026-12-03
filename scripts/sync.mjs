@@ -225,7 +225,7 @@ async function syncGarmin() {
 	if (Object.keys(health).length) data.health = health;
 	await writeJson(garminFile, data);
 	const workouts = training.reduce((n, d) => n + (d.count ?? 0), 0);
-	console.log(`garmin: ${workouts} workouts in the last year, health: ${Object.keys(health).join(', ') || 'none yet'}`);
+	console.log(`garmin: ${workouts} workout${workouts === 1 ? "" : "s"} in the last year, health: ${Object.keys(health).join(', ') || 'none yet'}`);
 }
 
 await mkdir(outDir, { recursive: true });

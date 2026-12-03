@@ -77,7 +77,7 @@ if (restingHr && restingHr.length > 1) {
 		}
 	</div>
 	<p class="line">
-		{workoutsLast30 !== undefined && <Fragment><strong>{workoutsLast30}</strong> workouts in the last 30 days. </Fragment>}
+		{workoutsLast30 !== undefined && <Fragment><strong>{workoutsLast30}</strong> {workoutsLast30 === 1 ? 'workout' : 'workouts'} in the last 30 days. </Fragment>}
 		Data from my Garmin watch, updated daily.
 	</p>
 </Card>

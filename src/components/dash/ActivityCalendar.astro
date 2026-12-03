@@ -31,7 +31,10 @@ monthLabels.forEach((label, w) => {
 const level = (min: number) => (min === 0 ? 0 : min < 35 ? 1 : min < 60 ? 2 : min < 90 ? 3 : 4);
 const active = days.filter((d) => d.minutes > 0);
 const workouts = active.reduce((n, d) => n + (d.count ?? 1), 0);
-const hours = Math.round(active.reduce((sum, d) => sum + d.minutes, 0) / 60);
+const minutes = active.reduce((sum, d) => sum + d.minutes, 0);
+const plural = (n: number, word: string) => `${word}${n === 1 ? '' : 's'}`;
+// Under 2 hours, minutes read better than "1 hours".
+const time = minutes < 120 ? { n: minutes, unit: plural(minutes, 'minute') } : { n: Math.round(minutes / 60), unit: 'hours' };
 const fmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const more = (d: Day) => (d.count && d.count > 1 ? ` + ${d.count - 1} more` : '');
 const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.minutes > 0 ? `${d.type}${more(d)}, ${d.minutes} min` : 'rest day'}`;
@@ -39,7 +42,7 @@ const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.minutes > 0 ?
 
 <Card title="Training" sample={sample} class="activity" plain>
 	<p class="summary">
-		<strong>{workouts}</strong> workouts and <strong>{hours}</strong> hours of training in the last year.
+		<strong>{workouts}</strong> {plural(workouts, 'workout')} and <strong>{time.n}</strong> {time.unit} of training in the last year.
 	</p>
 	<div class="scroll" data-scroll-end>
 		<div class="cal" style={`--weeks:${weeks}`}>
@@ -49,7 +52,7 @@ const describe = (d: Day) => `${fmt.format(new Date(d.date))}: ${d.minutes > 0 ?
 			<div class="weekdays mono" aria-hidden="true">
 				<span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
 			</div>
-			<div class="grid" role="img" aria-label={`${workouts} workouts in the last year`}>
+			<div class="grid" role="img" aria-label={`${workouts} ${plural(workouts, 'workout')} in the last year`}>
 				{cells.map((d) => (d ? <span class={`c l${level(d.minutes)}`} title={describe(d)} /> : <span class="c pad" />))}
 			</div>
 		</div>
