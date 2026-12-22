@@ -38,4 +38,7 @@ export const places: Place[] = [
 	{ city: 'Brussels', country: 'BE', lat: 50.85, lon: 4.35 },
 	{ city: 'Copenhagen', country: 'DK', lat: 55.68, lon: 12.57 },
 	{ city: 'Luxembourg', country: 'LU', lat: 49.61, lon: 6.13 },
+	{ city: 'Shenzhen', country: 'CN', lat: 22.54, lon: 114.06 },
+	{ city: 'Yangshuo', country: 'CN', lat: 24.78, lon: 110.49 },
+	{ city: 'Hong Kong', country: 'HK', lat: 22.32, lon: 114.17 },
 ];
